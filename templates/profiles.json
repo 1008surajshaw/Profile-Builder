@@ -1,20 +1,21 @@
 [
   {
-    "id": "editorial",
-    "name": "The editorial",
+    "id": "developer",
+    "name": "The developer",
+    "note": "Projects, tech stack, and experience for engineers.",
     "profile": {
       "theme": "light",
       "blocks": [
         {
-          "id": "intro",
+          "id": "intro-1",
           "type": "intro",
           "section": "header",
           "visible": true,
           "props": {
-            "name": "Alex Morgan",
-            "role": "Product designer & front-end developer",
+            "name": "Jordan Lee",
+            "role": "Full-stack developer",
             "image": "",
-            "status": "Open to work"
+            "status": "Open to new roles"
           },
           "style": {
             "size": "large",
@@ -23,29 +24,18 @@
           }
         },
         {
-          "id": "bio",
-          "type": "bio",
+          "id": "techStack-2",
+          "type": "techStack",
           "section": "body",
           "visible": true,
           "props": {
-            "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web."
-          },
-          "style": {
-            "size": "medium",
-            "align": "left",
-            "color": "muted"
-          }
-        },
-        {
-          "id": "skills",
-          "type": "skills",
-          "section": "body",
-          "visible": true,
-          "props": {
+            "title": "Tech stack",
             "items": [
-              "Product design",
-              "JavaScript",
-              "Design systems"
+              "TypeScript",
+              "React",
+              "Node.js",
+              "PostgreSQL",
+              "Docker"
             ]
           },
           "style": {
@@ -55,23 +45,27 @@
           }
         },
         {
-          "id": "stats",
-          "type": "stats",
+          "id": "projects-3",
+          "type": "projects",
           "section": "body",
           "visible": true,
           "props": {
+            "title": "Selected projects",
             "items": [
               {
-                "value": "08",
-                "label": "Years creating"
+                "name": "Shiplog",
+                "detail": "Open-source changelog generator · 2.1k GitHub stars",
+                "url": "https://github.com/"
               },
               {
-                "value": "24",
-                "label": "Projects shipped"
+                "name": "Fieldnotes",
+                "detail": "Offline-first notes app for field researchers",
+                "url": "https://example.com/"
               },
               {
-                "value": "06",
-                "label": "Teams partnered"
+                "name": "Queue Doctor",
+                "detail": "Dashboard that finds stuck background jobs",
+                "url": "https://example.com/"
               }
             ]
           },
@@ -82,22 +76,75 @@
           }
         },
         {
-          "id": "links",
+          "id": "experience-4",
+          "type": "experience",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Experience",
+            "items": [
+              {
+                "name": "Senior engineer · Northwind",
+                "detail": "2022 – Present · Led the payments platform rebuild"
+              },
+              {
+                "name": "Software engineer · Brightlane",
+                "detail": "2019 – 2022 · Built the customer analytics product"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "stats-5",
+          "type": "stats",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "In numbers",
+            "items": [
+              {
+                "value": "7",
+                "label": "Years coding"
+              },
+              {
+                "value": "40+",
+                "label": "Repos"
+              },
+              {
+                "value": "12",
+                "label": "Talks & posts"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "links-6",
           "type": "links",
           "section": "footer",
           "visible": true,
           "props": {
+            "title": "Find me elsewhere",
             "items": [
               {
-                "label": "Instagram",
-                "url": "https://instagram.com/"
+                "label": "GitHub",
+                "url": "https://github.com/"
               },
               {
                 "label": "LinkedIn",
                 "url": "https://linkedin.com/"
               },
               {
-                "label": "Portfolio",
+                "label": "Blog",
                 "url": "https://example.com/"
               }
             ]
@@ -109,68 +156,55 @@
           }
         }
       ]
-    },
-    "note": "A confident introduction with a clear story and skills."
+    }
   },
   {
-    "id": "maker",
-    "name": "The maker",
+    "id": "designer",
+    "name": "The designer",
+    "note": "A visual-first layout with a gallery and client praise.",
     "profile": {
       "theme": "light",
       "blocks": [
         {
-          "id": "intro",
+          "id": "intro-7",
           "type": "intro",
           "section": "header",
           "visible": true,
           "props": {
-            "name": "Alex Morgan",
-            "role": "Product designer & front-end developer",
+            "name": "Maya Ortiz",
+            "role": "Product & brand designer",
             "image": "",
-            "status": "Open to work"
+            "status": "Taking on 2 new clients"
           },
           "style": {
             "size": "large",
-            "align": "left",
+            "align": "center",
             "color": "accent"
           }
         },
         {
-          "id": "skills",
-          "type": "skills",
+          "id": "gallery-8",
+          "type": "gallery",
           "section": "body",
           "visible": true,
           "props": {
-            "items": [
-              "Product design",
-              "JavaScript",
-              "Design systems"
-            ]
-          },
-          "style": {
-            "size": "small",
-            "align": "left",
-            "color": "accent"
-          }
-        },
-        {
-          "id": "stats",
-          "type": "stats",
-          "section": "body",
-          "visible": true,
-          "props": {
+            "title": "Recent work",
             "items": [
               {
-                "value": "08",
-                "label": "Years creating"
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23ff9a8b'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23ff6a88'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Ccircle%20cx%3D'290'%20cy%3D'110'%20r%3D'55'%20fill%3D'%23fff'%20fill-opacity%3D'.55'%2F%3E%3Cpath%20d%3D'M0%20300%20L130%20170%20L220%20240%20L300%20180%20L400%20260%20V300Z'%20fill%3D'%23fff'%20fill-opacity%3D'.35'%2F%3E%3C%2Fsvg%3E",
+                "alt": "Brand identity for a coffee roaster"
               },
               {
-                "value": "24",
-                "label": "Projects shipped"
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23a1c4fd'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23c2e9fb'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Crect%20x%3D'70'%20y%3D'60'%20width%3D'160'%20height%3D'180'%20rx%3D'12'%20fill%3D'%23fff'%20fill-opacity%3D'.45'%2F%3E%3Crect%20x%3D'250'%20y%3D'100'%20width%3D'90'%20height%3D'140'%20rx%3D'12'%20fill%3D'%23fff'%20fill-opacity%3D'.3'%2F%3E%3C%2Fsvg%3E",
+                "alt": "Mobile banking app screens"
               },
               {
-                "value": "06",
-                "label": "Teams partnered"
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23fbc2eb'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23a6c1ee'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Ccircle%20cx%3D'200'%20cy%3D'150'%20r%3D'90'%20fill%3D'none'%20stroke%3D'%23fff'%20stroke-opacity%3D'.6'%20stroke-width%3D'14'%2F%3E%3C%2Fsvg%3E",
+                "alt": "Packaging concept"
+              },
+              {
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%2384fab0'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%238fd3f4'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Cpath%20d%3D'M0%20220%20Q100%20140%20200%20200%20T400%20170%20V300%20H0Z'%20fill%3D'%23fff'%20fill-opacity%3D'.4'%2F%3E%3C%2Fsvg%3E",
+                "alt": "Travel app onboarding"
               }
             ]
           },
@@ -181,36 +215,202 @@
           }
         },
         {
-          "id": "bio",
+          "id": "bio-9",
           "type": "bio",
           "section": "body",
           "visible": true,
           "props": {
-            "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web."
+            "title": "About my work",
+            "text": "I design calm, confident products and brands. Ten years across agencies and startups taught me that good design starts with good questions."
           },
           "style": {
             "size": "medium",
-            "align": "left",
+            "align": "center",
             "color": "muted"
           }
         },
         {
-          "id": "links",
+          "id": "testimonial-10",
+          "type": "testimonial",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Kind words",
+            "text": "Maya turned a messy brief into a brand our whole team is proud of — and made the process genuinely fun.",
+            "author": "Priya Shah · Founder, Loop Coffee"
+          },
+          "style": {
+            "size": "medium",
+            "align": "center",
+            "color": "default"
+          }
+        },
+        {
+          "id": "links-11",
           "type": "links",
           "section": "footer",
           "visible": true,
           "props": {
+            "title": "See more",
             "items": [
               {
-                "label": "Instagram",
-                "url": "https://instagram.com/"
+                "label": "Dribbble",
+                "url": "https://dribbble.com/"
+              },
+              {
+                "label": "Behance",
+                "url": "https://behance.net/"
+              },
+              {
+                "label": "Email",
+                "url": "mailto:hello@example.com"
+              }
+            ]
+          },
+          "style": {
+            "size": "small",
+            "align": "center",
+            "color": "accent"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "student",
+    "name": "The student",
+    "note": "Education, certificates, and skills for a first role.",
+    "profile": {
+      "theme": "light",
+      "blocks": [
+        {
+          "id": "intro-12",
+          "type": "intro",
+          "section": "header",
+          "visible": true,
+          "props": {
+            "name": "Jamie Okafor",
+            "role": "Computer science student",
+            "image": "",
+            "status": "Looking for internships"
+          },
+          "style": {
+            "size": "large",
+            "align": "left",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "education-13",
+          "type": "education",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Education",
+            "items": [
+              {
+                "name": "BSc Computer Science · State University",
+                "detail": "2022 – 2026 · GPA 3.8 · Dean's list"
+              },
+              {
+                "name": "Exchange semester · TU Delft",
+                "detail": "Spring 2024 · Human-computer interaction"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "skills-14",
+          "type": "skills",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Skills",
+            "items": [
+              "Python",
+              "Java",
+              "SQL",
+              "Git",
+              "Figma"
+            ]
+          },
+          "style": {
+            "size": "small",
+            "align": "left",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "certificates-15",
+          "type": "certificates",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Certificates",
+            "items": [
+              {
+                "name": "AWS Cloud Practitioner",
+                "detail": "Amazon Web Services · 2025"
+              },
+              {
+                "name": "Google UX Design",
+                "detail": "Coursera · 2024"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "languages-16",
+          "type": "languages",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Languages",
+            "items": [
+              {
+                "name": "English",
+                "detail": "Native"
+              },
+              {
+                "name": "French",
+                "detail": "Intermediate"
+              }
+            ]
+          },
+          "style": {
+            "size": "small",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "links-17",
+          "type": "links",
+          "section": "footer",
+          "visible": true,
+          "props": {
+            "title": "Find me elsewhere",
+            "items": [
+              {
+                "label": "GitHub",
+                "url": "https://github.com/"
               },
               {
                 "label": "LinkedIn",
                 "url": "https://linkedin.com/"
               },
               {
-                "label": "Portfolio",
+                "label": "Resume",
                 "url": "https://example.com/"
               }
             ]
@@ -222,150 +422,510 @@
           }
         }
       ]
-    },
-    "note": "Lead with your craft and work highlights."
+    }
+  },
+  {
+    "id": "freelancer",
+    "name": "The freelancer",
+    "note": "Services, proof, and a clear way to hire you.",
+    "profile": {
+      "theme": "light",
+      "blocks": [
+        {
+          "id": "intro-18",
+          "type": "intro",
+          "section": "header",
+          "visible": true,
+          "props": {
+            "name": "Riley Santos",
+            "role": "Freelance web designer",
+            "image": "",
+            "status": "Booking projects for next month"
+          },
+          "style": {
+            "size": "large",
+            "align": "left",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "services-19",
+          "type": "services",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "How I can help",
+            "items": [
+              "Website design",
+              "Webflow builds",
+              "Landing pages",
+              "Brand refresh"
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "stats-20",
+          "type": "stats",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Track record",
+            "items": [
+              {
+                "value": "60+",
+                "label": "Happy clients"
+              },
+              {
+                "value": "7",
+                "label": "Years freelancing"
+              },
+              {
+                "value": "48h",
+                "label": "Reply time"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "testimonial-21",
+          "type": "testimonial",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "What clients say",
+            "text": "Riley delivered our new site two weeks early and our sign-ups doubled the next month.",
+            "author": "Marcus Bell · Owner, Bell Fitness"
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "cta-22",
+          "type": "cta",
+          "section": "footer",
+          "visible": true,
+          "props": {
+            "title": "Have a project in mind?",
+            "text": "Tell me about it — I reply within two days.",
+            "label": "Book a free call",
+            "url": "mailto:hello@example.com"
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "accent"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "writer",
+    "name": "The writer",
+    "note": "Words first: a quote, a story, and recent pieces.",
+    "profile": {
+      "theme": "light",
+      "blocks": [
+        {
+          "id": "intro-23",
+          "type": "intro",
+          "section": "header",
+          "visible": true,
+          "props": {
+            "name": "Sam Rivera",
+            "role": "Writer & researcher",
+            "image": "",
+            "status": ""
+          },
+          "style": {
+            "size": "large",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "quote-24",
+          "type": "quote",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "",
+            "text": "I write to find out what I think.",
+            "author": "Sam Rivera"
+          },
+          "style": {
+            "size": "large",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "bio-25",
+          "type": "bio",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "About",
+            "text": "I write about the ways people and technology shape one another. My essays have appeared in independent magazines and newsletters across three continents."
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "muted"
+          }
+        },
+        {
+          "id": "projects-26",
+          "type": "projects",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Recent writing",
+            "items": [
+              {
+                "name": "The quiet internet",
+                "detail": "Essay · Long Reads Weekly · 2025",
+                "url": "https://example.com/"
+              },
+              {
+                "name": "Notes on slow software",
+                "detail": "Newsletter series · 2024",
+                "url": "https://example.com/"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "left",
+            "color": "default"
+          }
+        },
+        {
+          "id": "links-27",
+          "type": "links",
+          "section": "footer",
+          "visible": true,
+          "props": {
+            "title": "Read more",
+            "items": [
+              {
+                "label": "Newsletter",
+                "url": "https://example.com/"
+              },
+              {
+                "label": "Bluesky",
+                "url": "https://bsky.app/"
+              }
+            ]
+          },
+          "style": {
+            "size": "small",
+            "align": "left",
+            "color": "muted"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "speaker",
+    "name": "The speaker",
+    "note": "A right-aligned stage profile for talks and events.",
+    "profile": {
+      "theme": "light",
+      "blocks": [
+        {
+          "id": "intro-28",
+          "type": "intro",
+          "section": "header",
+          "visible": true,
+          "props": {
+            "name": "Dana Whitfield",
+            "role": "Keynote speaker on product leadership",
+            "image": "",
+            "status": "Open to speaking"
+          },
+          "style": {
+            "size": "large",
+            "align": "right",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "stats-29",
+          "type": "stats",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "On stage",
+            "items": [
+              {
+                "value": "120",
+                "label": "Talks given"
+              },
+              {
+                "value": "18",
+                "label": "Countries"
+              },
+              {
+                "value": "2",
+                "label": "Books"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "right",
+            "color": "default"
+          }
+        },
+        {
+          "id": "experience-30",
+          "type": "experience",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Recent talks",
+            "items": [
+              {
+                "name": "Leading without a map",
+                "detail": "ProductCon London · 2025"
+              },
+              {
+                "name": "The calm roadmap",
+                "detail": "Mind the Product · 2024"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "right",
+            "color": "default"
+          }
+        },
+        {
+          "id": "testimonial-31",
+          "type": "testimonial",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "From organisers",
+            "text": "Dana's keynote was the most talked-about session of the conference.",
+            "author": "Event lead · ProductCon"
+          },
+          "style": {
+            "size": "medium",
+            "align": "right",
+            "color": "default"
+          }
+        },
+        {
+          "id": "cta-32",
+          "type": "cta",
+          "section": "footer",
+          "visible": true,
+          "props": {
+            "title": "Planning an event?",
+            "text": "Keynotes, workshops, and panels.",
+            "label": "Invite me to speak",
+            "url": "mailto:events@example.com"
+          },
+          "style": {
+            "size": "medium",
+            "align": "right",
+            "color": "accent"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "photographer",
+    "name": "The photographer",
+    "note": "A centered gallery with services and bookings.",
+    "profile": {
+      "theme": "light",
+      "blocks": [
+        {
+          "id": "intro-33",
+          "type": "intro",
+          "section": "header",
+          "visible": true,
+          "props": {
+            "name": "Taylor Brooks",
+            "role": "Photographer",
+            "image": "",
+            "status": "Booking weddings for 2027"
+          },
+          "style": {
+            "size": "large",
+            "align": "center",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "gallery-34",
+          "type": "gallery",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Portfolio",
+            "items": [
+              {
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23f6d365'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23fda085'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Ccircle%20cx%3D'290'%20cy%3D'110'%20r%3D'55'%20fill%3D'%23fff'%20fill-opacity%3D'.55'%2F%3E%3Cpath%20d%3D'M0%20300%20L130%20170%20L220%20240%20L300%20180%20L400%20260%20V300Z'%20fill%3D'%23fff'%20fill-opacity%3D'.35'%2F%3E%3C%2Fsvg%3E",
+                "alt": "Golden hour portrait"
+              },
+              {
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%2330cfd0'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23330867'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Crect%20x%3D'70'%20y%3D'60'%20width%3D'160'%20height%3D'180'%20rx%3D'12'%20fill%3D'%23fff'%20fill-opacity%3D'.45'%2F%3E%3Crect%20x%3D'250'%20y%3D'100'%20width%3D'90'%20height%3D'140'%20rx%3D'12'%20fill%3D'%23fff'%20fill-opacity%3D'.3'%2F%3E%3C%2Fsvg%3E",
+                "alt": "City at night"
+              },
+              {
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23e0c3fc'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%238ec5fc'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Ccircle%20cx%3D'200'%20cy%3D'150'%20r%3D'90'%20fill%3D'none'%20stroke%3D'%23fff'%20stroke-opacity%3D'.6'%20stroke-width%3D'14'%2F%3E%3C%2Fsvg%3E",
+                "alt": "Wedding detail"
+              },
+              {
+                "url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20400%20300'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%2343e97b'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%2338f9d7'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'url(%23g)'%2F%3E%3Cpath%20d%3D'M0%20220%20Q100%20140%20200%20200%20T400%20170%20V300%20H0Z'%20fill%3D'%23fff'%20fill-opacity%3D'.4'%2F%3E%3C%2Fsvg%3E",
+                "alt": "Coastal landscape"
+              }
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "center",
+            "color": "default"
+          }
+        },
+        {
+          "id": "services-35",
+          "type": "services",
+          "section": "body",
+          "visible": true,
+          "props": {
+            "title": "Services",
+            "items": [
+              "Weddings",
+              "Portraits",
+              "Brand shoots",
+              "Events"
+            ]
+          },
+          "style": {
+            "size": "medium",
+            "align": "center",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "cta-36",
+          "type": "cta",
+          "section": "footer",
+          "visible": true,
+          "props": {
+            "title": "Let's make something beautiful",
+            "text": "Dates for next season are filling up.",
+            "label": "Check availability",
+            "url": "mailto:hello@example.com"
+          },
+          "style": {
+            "size": "medium",
+            "align": "center",
+            "color": "accent"
+          }
+        },
+        {
+          "id": "links-37",
+          "type": "links",
+          "section": "footer",
+          "visible": true,
+          "props": {
+            "title": "",
+            "items": [
+              {
+                "label": "Instagram",
+                "url": "https://instagram.com/"
+              },
+              {
+                "label": "Email",
+                "url": "mailto:hello@example.com"
+              }
+            ]
+          },
+          "style": {
+            "size": "small",
+            "align": "center",
+            "color": "muted"
+          }
+        }
+      ]
+    }
   },
   {
     "id": "minimal",
     "name": "The minimal",
+    "note": "A small business card with only the essentials.",
     "profile": {
       "theme": "light",
       "blocks": [
         {
-          "id": "intro",
+          "id": "intro-38",
           "type": "intro",
           "section": "header",
           "visible": true,
           "props": {
-            "name": "Alex Morgan",
-            "role": "Product designer & front-end developer",
+            "name": "Chris Nakamura",
+            "role": "Software engineer",
             "image": "",
-            "status": "Open to work"
-          },
-          "style": {
-            "size": "large",
-            "align": "left",
-            "color": "accent"
-          }
-        },
-        {
-          "id": "bio",
-          "type": "bio",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web."
+            "status": ""
           },
           "style": {
             "size": "medium",
-            "align": "left",
-            "color": "muted"
-          }
-        },
-        {
-          "id": "links",
-          "type": "links",
-          "section": "footer",
-          "visible": true,
-          "props": {
-            "items": [
-              {
-                "label": "Instagram",
-                "url": "https://instagram.com/"
-              },
-              {
-                "label": "LinkedIn",
-                "url": "https://linkedin.com/"
-              },
-              {
-                "label": "Portfolio",
-                "url": "https://example.com/"
-              }
-            ]
-          },
-          "style": {
-            "size": "small",
-            "align": "left",
-            "color": "accent"
-          }
-        }
-      ]
-    },
-    "note": "A calm profile with the essentials."
-  },
-  {
-    "id": "social",
-    "name": "The social",
-    "profile": {
-      "theme": "light",
-      "blocks": [
-        {
-          "id": "intro",
-          "type": "intro",
-          "section": "header",
-          "visible": true,
-          "props": {
-            "name": "Alex Morgan",
-            "role": "Product designer & front-end developer",
-            "image": "",
-            "status": "Open to work"
-          },
-          "style": {
-            "size": "large",
             "align": "center",
-            "color": "accent"
+            "color": "default"
           }
         },
         {
-          "id": "bio",
+          "id": "bio-39",
           "type": "bio",
           "section": "body",
           "visible": true,
           "props": {
-            "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web."
+            "title": "",
+            "text": "Building reliable systems in Go and Kubernetes. Based in Osaka."
           },
           "style": {
-            "size": "medium",
-            "align": "left",
+            "size": "small",
+            "align": "center",
             "color": "muted"
           }
         },
         {
-          "id": "skills",
-          "type": "skills",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "items": [
-              "Product design",
-              "JavaScript",
-              "Design systems"
-            ]
-          },
-          "style": {
-            "size": "small",
-            "align": "left",
-            "color": "accent"
-          }
-        },
-        {
-          "id": "links",
+          "id": "links-40",
           "type": "links",
           "section": "footer",
           "visible": true,
           "props": {
+            "title": "",
             "items": [
               {
-                "label": "Instagram",
-                "url": "https://instagram.com/"
+                "label": "GitHub",
+                "url": "https://github.com/"
               },
               {
-                "label": "LinkedIn",
-                "url": "https://linkedin.com/"
-              },
-              {
-                "label": "Portfolio",
-                "url": "https://example.com/"
+                "label": "Email",
+                "url": "mailto:hello@example.com"
               }
             ]
           },
@@ -376,233 +936,6 @@
           }
         }
       ]
-    },
-    "note": "A centered introduction built around connection."
-  },
-  {
-    "id": "portfolio",
-    "name": "The portfolio",
-    "profile": {
-      "theme": "light",
-      "blocks": [
-        {
-          "id": "intro",
-          "type": "intro",
-          "section": "header",
-          "visible": true,
-          "props": {
-            "name": "Alex Morgan",
-            "role": "Product designer & front-end developer",
-            "image": "",
-            "status": "Open to work"
-          },
-          "style": {
-            "size": "large",
-            "align": "left",
-            "color": "accent"
-          }
-        },
-        {
-          "id": "stats",
-          "type": "stats",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "items": [
-              {
-                "value": "08",
-                "label": "Years creating"
-              },
-              {
-                "value": "24",
-                "label": "Projects shipped"
-              },
-              {
-                "value": "06",
-                "label": "Teams partnered"
-              }
-            ]
-          },
-          "style": {
-            "size": "medium",
-            "align": "left",
-            "color": "default"
-          }
-        },
-        {
-          "id": "skills",
-          "type": "skills",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "items": [
-              "Product design",
-              "JavaScript",
-              "Design systems"
-            ]
-          },
-          "style": {
-            "size": "small",
-            "align": "left",
-            "color": "accent"
-          }
-        },
-        {
-          "id": "bio",
-          "type": "bio",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web."
-          },
-          "style": {
-            "size": "medium",
-            "align": "left",
-            "color": "muted"
-          }
-        },
-        {
-          "id": "links",
-          "type": "links",
-          "section": "footer",
-          "visible": true,
-          "props": {
-            "items": [
-              {
-                "label": "Instagram",
-                "url": "https://instagram.com/"
-              },
-              {
-                "label": "LinkedIn",
-                "url": "https://linkedin.com/"
-              },
-              {
-                "label": "Portfolio",
-                "url": "https://example.com/"
-              }
-            ]
-          },
-          "style": {
-            "size": "small",
-            "align": "left",
-            "color": "accent"
-          }
-        }
-      ]
-    },
-    "note": "Put experience and selected skills first."
-  },
-  {
-    "id": "story",
-    "name": "The story",
-    "profile": {
-      "theme": "light",
-      "blocks": [
-        {
-          "id": "intro",
-          "type": "intro",
-          "section": "header",
-          "visible": true,
-          "props": {
-            "name": "Alex Morgan",
-            "role": "Product designer & front-end developer",
-            "image": "",
-            "status": "Open to work"
-          },
-          "style": {
-            "size": "large",
-            "align": "left",
-            "color": "accent"
-          }
-        },
-        {
-          "id": "bio",
-          "type": "bio",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web."
-          },
-          "style": {
-            "size": "medium",
-            "align": "left",
-            "color": "muted"
-          }
-        },
-        {
-          "id": "stats",
-          "type": "stats",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "items": [
-              {
-                "value": "08",
-                "label": "Years creating"
-              },
-              {
-                "value": "24",
-                "label": "Projects shipped"
-              },
-              {
-                "value": "06",
-                "label": "Teams partnered"
-              }
-            ]
-          },
-          "style": {
-            "size": "medium",
-            "align": "left",
-            "color": "default"
-          }
-        },
-        {
-          "id": "skills",
-          "type": "skills",
-          "section": "body",
-          "visible": true,
-          "props": {
-            "items": [
-              "Product design",
-              "JavaScript",
-              "Design systems"
-            ]
-          },
-          "style": {
-            "size": "small",
-            "align": "left",
-            "color": "accent"
-          }
-        },
-        {
-          "id": "links",
-          "type": "links",
-          "section": "footer",
-          "visible": true,
-          "props": {
-            "items": [
-              {
-                "label": "Instagram",
-                "url": "https://instagram.com/"
-              },
-              {
-                "label": "LinkedIn",
-                "url": "https://linkedin.com/"
-              },
-              {
-                "label": "Portfolio",
-                "url": "https://example.com/"
-              }
-            ]
-          },
-          "style": {
-            "size": "small",
-            "align": "left",
-            "color": "accent"
-          }
-        }
-      ]
-    },
-    "note": "A story-first profile with a personal note."
+    }
   }
 ]

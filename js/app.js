@@ -14,11 +14,23 @@ let profile = { theme: "light", blocks: [] };
 
 const defaultProps = {
   intro: { name: "Your Name", role: "Your Professional Role", image: "", status: "Open to work" },
-  bio: { text: "Add a short description about yourself." },
-  skills: { items: ["Skill One", "Skill Two", "Skill Three"] },
-  links: { items: [{ label: "LinkedIn", url: "https://linkedin.com/" }, { label: "Instagram", url: "https://instagram.com/" }] },
-  stats: { items: [{ value: "08", label: "Years creating" }, { value: "24", label: "Projects shipped" }] },
-  status: { text: "Open to work" }
+  bio: { title: "A little about me", text: "Add a short description about yourself." },
+  skills: { title: "Things I work on", items: ["Skill One", "Skill Two", "Skill Three"] },
+  links: { title: "Find me elsewhere", items: [{ label: "LinkedIn", url: "https://linkedin.com/" }, { label: "Instagram", url: "https://instagram.com/" }] },
+  stats: { title: "Highlights", items: [{ value: "08", label: "Years creating" }, { value: "24", label: "Projects shipped" }] },
+  status: { text: "Open to work" },
+  education: { title: "Education", items: [{ name: "Your degree", detail: "University · 2020–2024" }] },
+  experience: { title: "Experience", items: [{ name: "Your role", detail: "Company · 2022–Present" }] },
+  projects: { title: "Selected projects", items: [{ name: "Project name", detail: "A short project description", url: "https://example.com/" }] },
+  certificates: { title: "Certificates", items: [{ name: "Certificate name", detail: "Issuer · 2024" }] },
+  techStack: { title: "Tech stack", items: ["HTML", "CSS", "JavaScript"] },
+  languages: { title: "Languages", items: [{ name: "English", detail: "Fluent" }, { name: "Spanish", detail: "Conversational" }] },
+  gallery: { title: "Gallery", items: [] },
+  video: { title: "Featured video", url: "" },
+  quote: { title: "A quote I come back to", text: "Great work grows from curiosity and care.", author: "Your name" },
+  services: { title: "How I can help", items: ["Product design", "Front-end development"] },
+  testimonial: { title: "Kind words", text: "Working together was thoughtful, focused, and rewarding.", author: "Client name · Role" },
+  cta: { title: "Have a project in mind?", text: "I’d love to hear what you’re working on.", label: "Get in touch", url: "mailto:hello@example.com" }
 };
 
 function el(tag, className, text) {
@@ -28,56 +40,204 @@ function el(tag, className, text) {
   return node;
 }
 
-function makeBlock(block) {
+const blockLabels = {
+  intro: "Introduction", bio: "About me", skills: "Skills", links: "Links", stats: "Numbers", status: "Status",
+  education: "Education", experience: "Experience", projects: "Projects", certificates: "Certificates", techStack: "Tech stack",
+  languages: "Languages", gallery: "Gallery", video: "Video", quote: "Quote", services: "Services", testimonial: "Testimonial", cta: "Call to action"
+};
+const avatarFallback = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='48' fill='%23dce2ed'/%3E%3Ccircle cx='48' cy='37' r='17' fill='%238995aa'/%3E%3Cpath d='M16 91c4-21 16-31 32-31s28 10 32 31' fill='%238995aa'/%3E%3C/svg%3E";
+let selectedBlockId = null;
+
+// Only http(s) and mailto links are rendered; images may also be inline data:image URLs.
+function safeUrl(url, { allowImageData = false } = {}) {
+  const value = String(url ?? "").trim();
+  if (!value) return "";
+  if (allowImageData && /^data:image\//i.test(value)) return value;
+  try {
+    const parsed = new URL(value, window.location.href);
+    if (["http:", "https:", "mailto:"].includes(parsed.protocol)) return parsed.href;
+  } catch {}
+  return "";
+}
+
+// Turns normal YouTube / Vimeo links into embeddable player URLs. Anything else is not embedded.
+function videoEmbedUrl(url) {
+  const value = safeUrl(url);
+  if (!value || value.startsWith("mailto:")) return "";
+  const parsed = new URL(value);
+  const host = parsed.hostname.replace(/^(www|m)\./, "");
+  let id = "";
+  if (host === "youtu.be") id = parsed.pathname.slice(1).split("/")[0];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (parsed.pathname === "/watch") id = parsed.searchParams.get("v") || "";
+    else id = parsed.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/)?.[1] || "";
+  }
+  if (/^[\w-]{6,}$/.test(id)) return `https://www.youtube.com/embed/${id}`;
+  if (host === "vimeo.com") { const vimeoId = parsed.pathname.match(/^\/(\d+)/)?.[1]; if (vimeoId) return `https://player.vimeo.com/video/${vimeoId}`; }
+  if (host === "player.vimeo.com" && /^\/video\/\d+/.test(parsed.pathname)) return parsed.href;
+  return "";
+}
+
+// An item counts as empty when all of its visible text is empty (url/alt don't count).
+function isBlankItem(item) {
+  if (typeof item === "string") return !item.trim();
+  if (!item || typeof item !== "object") return true;
+  return !Object.entries(item).some(([key, value]) => key !== "url" && key !== "alt" && String(value ?? "").trim());
+}
+function blankLike(item) { return typeof item === "string" ? "" : Object.fromEntries(Object.keys(item || {}).map((key) => [key, ""])); }
+
+// makeBlock(block)                      → read-only (profile page, templates)
+// makeBlock(block, { editable: true })  → editor preview: text is inline-editable and empty fields show placeholders
+function makeBlock(block, { editable = false } = {}) {
   const wrap = el("div", `profile-block size-${block.style?.size || "medium"} align-${block.style?.align || "left"} color-${block.style?.color || "default"}`);
   if (block.style?.textColor) wrap.style.setProperty("--block-text", block.style.textColor);
   wrap.dataset.blockId = block.id;
+  if (editable && block.id === selectedBlockId) wrap.classList.add("is-selected");
   const props = block.props || {};
+  const fallback = defaultProps[block.type] || {};
+  const hideWhenEmpty = () => { if (!editable) wrap.hidden = true; };
+  const editableText = (tag, className, value, field, placeholder, multiline = false) => {
+    const node = el(tag, className, value || "");
+    if (editable) {
+      node.dataset.field = field;
+      node.dataset.placeholder = placeholder || "Add text";
+      node.dataset.empty = String(!value);
+      if (multiline) node.dataset.multiline = "true";
+    }
+    return node;
+  };
+  const text = (tag, className, field, placeholder, multiline) => editableText(tag, className, props[field], field, placeholder, multiline);
+  const heading = () => text("h3", "block-title", "title", fallback.title || "Add a heading");
+  // Read-only: only filled items. Editor: all items, or faded sample placeholders when the list is empty.
+  const listItems = () => {
+    const items = Array.isArray(props.items) ? props.items : [];
+    if (!editable) return items.filter((item) => !isBlankItem(item));
+    return items.length ? items : (fallback.items || []).map(blankLike);
+  };
+  const placeholderFor = (index, key) => {
+    const sample = fallback.items?.[index] ?? fallback.items?.[0];
+    const value = key ? sample?.[key] : sample;
+    return typeof value === "string" && value ? value : "Add text";
+  };
+
   if (block.type === "intro") {
     const row = el("div", "intro-row");
     const image = el("img", "avatar");
     image.alt = "Profile avatar";
-    image.src = props.image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='48' fill='%23dce2ed'/%3E%3Ccircle cx='48' cy='37' r='17' fill='%238995aa'/%3E%3Cpath d='M16 91c4-21 16-31 32-31s28 10 32 31' fill='%238995aa'/%3E%3C/svg%3E";
-    image.addEventListener("error", () => { image.src = defaultProps.intro.image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='48' fill='%23dce2ed'/%3E%3Ccircle cx='48' cy='37' r='17' fill='%238995aa'/%3E%3Cpath d='M16 91c4-21 16-31 32-31s28 10 32 31' fill='%238995aa'/%3E%3C/svg%3E"; }, { once: true });
+    image.src = safeUrl(props.image, { allowImageData: true }) || avatarFallback;
+    image.addEventListener("error", () => { image.src = avatarFallback; }, { once: true });
     const copy = el("div", "intro-copy");
-    copy.append(el("h2", "profile-name", props.name || "Your Name"), el("p", "role", props.role || "Your Professional Role"));
-    if (props.status) copy.append(makeStatus(props.status));
+    copy.append(text("h2", "profile-name", "name", "Your name"), text("p", "role", "role", "Your role"));
+    if (props.status || editable) copy.append(makeStatus(props.status, editable ? "status" : null, "Add a status (optional)"));
     row.append(image, copy); wrap.append(row);
   } else if (block.type === "bio") {
-    wrap.append(el("h3", "block-title", "A little about me"), el("p", "bio-copy", props.text || defaultProps.bio.text));
-  } else if (block.type === "skills") {
-    wrap.append(el("h3", "block-title", "Things I work with"));
-    const chips = el("ul", "skill-list");
-    (props.items?.length ? props.items : defaultProps.skills.items).forEach((item) => chips.append(el("li", "skill-chip", item)));
-    wrap.append(chips);
+    wrap.append(heading(), text("p", "bio-copy", "text", fallback.text, true));
+    if (!props.text && !props.title) hideWhenEmpty();
+  } else if (["skills", "techStack", "services"].includes(block.type)) {
+    wrap.append(heading());
+    const list = el("ul", "skill-list");
+    const items = listItems();
+    items.forEach((item, index) => list.append(editableText("li", "skill-chip", typeof item === "string" ? item : item?.name, `items.${index}`, placeholderFor(index))));
+    wrap.append(list);
+    if (!items.length) hideWhenEmpty();
   } else if (block.type === "links") {
-    wrap.append(el("h3", "block-title", "Find me elsewhere"));
-    const links = el("div", "link-list");
-    (props.items || []).filter((item) => item.label && item.url).forEach((item) => {
-      const link = el("a", "profile-link", item.label); link.href = item.url; link.target = "_blank"; link.rel = "noreferrer"; links.append(link);
+    wrap.append(heading());
+    const list = el("div", "link-list");
+    listItems().forEach((item, index) => {
+      const href = safeUrl(item.url);
+      if (!editable && !href) return;
+      const link = editableText("a", "profile-link", item.label, `items.${index}.label`, placeholderFor(index, "label"));
+      if (href) { link.href = href; link.target = "_blank"; link.rel = "noreferrer noopener"; }
+      list.append(link);
     });
-    if (!links.children.length) links.append(el("p", "empty-note", "Add a link in the editor."));
-    wrap.append(links);
+    wrap.append(list);
+    if (!list.children.length) hideWhenEmpty();
   } else if (block.type === "stats") {
-    const stats = el("div", "stat-list");
-    (props.items || []).forEach((item) => { const stat = el("div", "stat-item"); stat.append(el("strong", "stat-value", item.value || "0"), el("span", "stat-label", item.label || "Stat")); stats.append(stat); });
-    wrap.append(stats);
-  } else if (block.type === "status") wrap.append(makeStatus(props.text || "Open to work"));
+    wrap.append(heading());
+    const list = el("div", "stat-list");
+    const items = listItems();
+    items.forEach((item, index) => {
+      const stat = el("div", "stat-item");
+      stat.append(editableText("strong", "stat-value", item.value, `items.${index}.value`, placeholderFor(index, "value")), editableText("span", "stat-label", item.label, `items.${index}.label`, placeholderFor(index, "label")));
+      list.append(stat);
+    });
+    wrap.append(list);
+    if (!items.length) hideWhenEmpty();
+  } else if (block.type === "status") {
+    wrap.append(makeStatus(props.text, editable ? "text" : null, "Add a status"));
+    if (!props.text) hideWhenEmpty();
+  } else if (["education", "experience", "projects", "certificates", "languages"].includes(block.type)) {
+    wrap.append(heading());
+    const list = el("div", "portfolio-list");
+    const items = listItems();
+    items.forEach((item, index) => {
+      const row = el("article", "portfolio-item");
+      const title = editableText("h4", "portfolio-item-title", item.name, `items.${index}.name`, placeholderFor(index, "name"));
+      const href = block.type === "projects" ? safeUrl(item.url) : "";
+      if (href && !editable) { const link = el("a", "portfolio-item-link", item.name); link.href = href; link.target = "_blank"; link.rel = "noreferrer noopener"; title.replaceChildren(link); }
+      row.append(title, editableText("p", "portfolio-item-detail", item.detail, `items.${index}.detail`, placeholderFor(index, "detail")));
+      list.append(row);
+    });
+    wrap.append(list);
+    if (!items.length) hideWhenEmpty();
+  } else if (["quote", "testimonial"].includes(block.type)) {
+    wrap.append(heading(), text("blockquote", "feature-quote", "text", fallback.text, true), text("p", "feature-author", "author", fallback.author));
+    if (!props.text) hideWhenEmpty();
+  } else if (block.type === "cta") {
+    wrap.append(heading(), text("p", "bio-copy", "text", fallback.text, true));
+    if (editable || props.label) {
+      const link = text("a", "cta-link", "label", fallback.label);
+      const href = safeUrl(props.url);
+      if (href) link.href = href;
+      wrap.append(link);
+    }
+    if (!props.title && !props.text && !props.label) hideWhenEmpty();
+  } else if (block.type === "gallery") {
+    wrap.append(heading());
+    const images = (props.items || []).map((item) => ({ src: safeUrl(item?.url, { allowImageData: true }), alt: item?.alt || "Portfolio image" })).filter((item) => item.src);
+    if (images.length) {
+      const gallery = el("div", "gallery-grid");
+      images.forEach((item) => { const image = el("img", "gallery-image"); image.src = item.src; image.alt = item.alt; image.loading = "lazy"; gallery.append(image); });
+      wrap.append(gallery);
+    } else if (editable) wrap.append(el("p", "empty-note", "Add image URLs in the editor."));
+    else hideWhenEmpty();
+  } else if (block.type === "video") {
+    wrap.append(heading());
+    const embed = videoEmbedUrl(props.url);
+    if (embed) {
+      const frame = document.createElement("iframe");
+      frame.src = embed; frame.title = props.title || "Featured video"; frame.loading = "lazy"; frame.allowFullscreen = true;
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      wrap.append(frame);
+    } else if (editable) wrap.append(el("p", "empty-note", props.url ? "This link can't be embedded. Paste a YouTube or Vimeo link." : "Paste a YouTube or Vimeo link in the editor."));
+    else hideWhenEmpty();
+  }
   return wrap;
 }
 
-function makeStatus(text) { const badge = el("span", "status-badge"); badge.append(el("span", "status-dot"), document.createTextNode(text)); return badge; }
+function makeStatus(text, field = null, placeholder = "Add a status") {
+  const badge = el("span", "status-badge");
+  const label = el("span", "status-text", text || "");
+  if (field) { label.dataset.field = field; label.dataset.placeholder = placeholder; label.dataset.empty = String(!text); }
+  badge.append(el("span", "status-dot"), label);
+  return badge;
+}
 
-function renderPreview() {
-  content.replaceChildren();
+function renderSections(target, blocks, options = {}) {
+  target.replaceChildren();
   ["header", "body", "footer"].forEach((name) => {
     const section = el("section", `profile-section section-${name}`);
-    profile.blocks.filter((block) => block.visible && block.section === name).forEach((block) => section.append(makeBlock(block)));
-    if (section.children.length) content.append(section);
+    blocks.filter((block) => block.visible && block.section === name).forEach((block) => section.append(makeBlock(block, options)));
+    if ([...section.children].some((child) => !child.hidden)) target.append(section);
   });
-  previewContent.replaceChildren(...content.cloneNode(true).childNodes);
+}
+
+function renderPreview() {
+  renderSections(content, profile.blocks);
+  renderSections(previewContent, profile.blocks, { editable: true });
   document.querySelectorAll(".profile-page .profile-card, .preview-stage .profile-card").forEach((card) => {
-    card.style.setProperty("--profile-bg", profile.backgroundColor || "var(--surface)");
+    if (profile.backgroundColor) card.style.setProperty("--profile-bg", profile.backgroundColor);
+    else card.style.removeProperty("--profile-bg");
   });
   if (modal.open && activeTemplate) renderTemplateModal(activeTemplate);
 
@@ -89,11 +249,57 @@ function save() {
   catch { saveState.textContent = "Storage unavailable"; }
 }
 
-function field(labelText, value, onChange, type = "text") {
+// Left-panel text field. `value` may be a function so the field can be re-synced after inline edits.
+// Updates on every keystroke ("input"), so the preview changes while typing.
+function field(labelText, value, onChange, { multiline = false, rows = 4, min = 0, max = 3000 } = {}) {
   const label = el("label", "field-label", labelText);
-  const input = document.createElement("input"); input.type = type; input.value = value ?? ""; input.addEventListener("input", () => onChange(input.value));
-  label.append(input); return label;
+  const read = typeof value === "function" ? value : () => value;
+  const input = document.createElement(multiline ? "textarea" : "input");
+  if (multiline) input.rows = rows; else input.type = "text";
+  input.value = read() ?? "";
+  input.maxLength = max;
+  input.setAttribute("aria-describedby", `limit-${Math.random().toString(36).slice(2)}`);
+  const hint = el("span", "field-limit", `${min ? `Min ${min} · ` : ""}Max ${max} characters`);
+  hint.id = input.getAttribute("aria-describedby");
+  const count = el("span", "field-count", `${input.value.length} / ${max}`);
+  input.addEventListener("input", () => onChange(input.value));
+  input.addEventListener("input", () => { count.textContent = `${input.value.length} / ${max}`; label.classList.toggle("below-minimum", Boolean(input.value) && input.value.trim().length < min); });
+  label.append(input, hint, count);
+  return label;
 }
+function textLimits(block, labelText) {
+  const label = labelText.toLowerCase();
+  if (label.includes("heading")) return { min: 2, max: 60 };
+  if (label === "name") return { min: 2, max: 60 };
+  if (label === "role") return { min: 2, max: 100 };
+  if (label.includes("description") || label === "quote" || label === "text") return { min: 20, max: 800 };
+  if (label.includes("status")) return { min: 2, max: 60 };
+  if (label.includes("attribution")) return { min: 2, max: 100 };
+  if (label.includes("button label")) return { min: 2, max: 40 };
+  if (label.includes("url") || label.includes("link") || label.includes("video")) return { min: 0, max: 2048 };
+  if (label.includes("items") || label.includes("stats") || label.includes("projects") || label.includes("image urls")) return { min: 0, max: 5000 };
+  return { min: 0, max: 300 };
+}
+function valueAtPath(block, path) {
+  const parts = path.split(".");
+  let value = block.props;
+  for (const part of parts) value = value?.[/^\d+$/.test(part) ? Number(part) : part];
+  return value ?? "";
+}
+function syncPreviewText(block) {
+  previewContent.querySelectorAll(`.profile-block[data-block-id="${CSS.escape(block.id)}"] [data-field]`).forEach((node) => {
+    if (node.isContentEditable) return;
+    const value = String(valueAtPath(block, node.dataset.field));
+    node.textContent = value;
+    node.dataset.empty = String(!value);
+    if (node instanceof HTMLAnchorElement && node.dataset.field === "label") {
+      const url = block.props.url || block.props.items?.[Number(node.dataset.field.split(".")[1])]?.url;
+      const safe = safeUrl(url);
+      if (safe) node.href = safe; else node.removeAttribute("href");
+    }
+  });
+}
+function textareaField(labelText, value, onChange, rows = 4) { return field(labelText, value, onChange, { multiline: true, rows }); }
 
 function selectField(labelText, value, options, onChange) {
   const label = el("label", "field-label", labelText); const select = document.createElement("select");
@@ -101,38 +307,220 @@ function selectField(labelText, value, options, onChange) {
   select.value = value; select.addEventListener("change", () => onChange(select.value)); label.append(select); return label;
 }
 
+// Helpers for the "one item per line" text areas.
+const lines = (value) => value.split("\n").map((line) => line.trim()).filter(Boolean);
+const cells = (line) => line.split("|").map((cell) => cell.trim());
+const looksLikeUrl = (value) => /^(https?:\/\/|mailto:|www\.)/i.test(value);
+const filledItems = (items) => (items || []).filter((item) => !isBlankItem(item));
+
+// Inputs in the left panel that must be refreshed after an inline edit in the preview.
+let editorSyncers = [];
+function syncEditorFields(blockId) {
+  editorSyncers.filter((sync) => sync.blockId === blockId && sync.input !== document.activeElement).forEach((sync) => { sync.input.value = sync.read() ?? ""; });
+  updateCardSummary(blockId);
+}
+
+// ---------- Editor panel: collapsible block cards ----------
+const iconSvg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+const blockIcons = {
+  intro: iconSvg("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"),
+  bio: iconSvg("M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"),
+  skills: iconSvg("M4 7h16M4 12h11M4 17h7"),
+  links: iconSvg("M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"),
+  stats: iconSvg("M4 19V5M4 19h17M8 16v-4M13 16V8M18 16v-7"),
+  status: iconSvg("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12l2.5 2.5L16 9"),
+  education: iconSvg("M2 9l10-5 10 5-10 5L2 9ZM5 11v5c4 3 10 3 14 0v-5M22 9v6"),
+  experience: iconSvg("M3 8h18v12H3zM8 8V5h8v3M3 13h18M10 13v2h4v-2"),
+  projects: iconSvg("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"),
+  certificates: iconSvg("M6 3h9l4 4v14H6zM15 3v5h4M9 12h7M9 16h5"),
+  techStack: iconSvg("m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"),
+  languages: iconSvg("M3 5h12M9 3v2c0 6-3 10-7 12M5 9c1 3 4 6 7 7M14 20l4-10 4 10M15.5 17h5"),
+  gallery: iconSvg("M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M8 8h.01"),
+  video: iconSvg("M3 5h13v14H3zM16 10l5-3v10l-5-3z"),
+  quote: iconSvg("M10 11H5V7h6v6l-4 4M20 11h-5V7h6v6l-4 4"),
+  services: iconSvg("M4 7h16v13H4zM8 7V4h8v3M4 12h16M10 12v2h4v-2"),
+  testimonial: iconSvg("M4 5h16v12H9l-5 4zM8 10h8M8 13h5"),
+  cta: iconSvg("M4 12h15M13 6l6 6-6 6")
+};
+const svgIcon = {
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+};
+function iconButton(icon, label, onClick, className = "") {
+  const button = el("button", `icon-button ${className}`.trim()); button.type = "button";
+  button.innerHTML = svgIcon[icon]; button.setAttribute("aria-label", label); button.title = label;
+  button.addEventListener("click", (event) => { event.stopPropagation(); onClick(button); });
+  return button;
+}
+
+// One short line shown in a collapsed card, so the user can tell blocks apart.
+function blockSummary(block) {
+  const props = block.props || {};
+  const shorten = (value) => { const text = String(value || "").replace(/\s+/g, " ").trim(); return text.length > 48 ? `${text.slice(0, 47)}…` : text; };
+  const items = filledItems(props.items);
+  const firstItem = (item) => {
+    if (typeof item === "string") return item;
+    if (block.type === "stats") return [item?.value, item?.label].filter(Boolean).join(" ");
+    return item?.name || item?.label || item?.value || "";
+  };
+  if (block.type === "intro") return shorten([props.name, props.role].filter(Boolean).join(" · ")) || "Add your name";
+  if (["bio", "status"].includes(block.type)) return shorten(props.text) || "Empty";
+  if (["quote", "testimonial"].includes(block.type)) return shorten(props.text ? `“${props.text}”` : "") || "Empty";
+  if (block.type === "cta") return shorten(props.label || props.title) || "Empty";
+  if (block.type === "video") return props.url ? shorten(props.url) : "No video yet";
+  if (block.type === "gallery") return items.length ? `${items.length} image${items.length === 1 ? "" : "s"}` : "No images yet";
+  if (!items.length) return "Empty";
+  const names = items.slice(0, 3).map(firstItem).filter(Boolean).join(", ");
+  return shorten(items.length > 3 ? `${names} +${items.length - 3}` : names);
+}
+function updateCardSummary(blockId) {
+  const block = profile.blocks.find((item) => item.id === blockId);
+  const summary = builderList.querySelector(`.builder-card[data-block-id="${blockId}"] .builder-summary`);
+  if (block && summary) summary.textContent = blockSummary(block);
+}
+
+// Row of one-click buttons (used instead of dropdowns for short option lists).
+function segmentedField(labelText, value, options, onChange) {
+  const wrap = el("div", "field-label segmented-field");
+  wrap.append(el("span", "segmented-title", labelText));
+  const group = el("div", "segmented"); group.setAttribute("role", "group"); group.setAttribute("aria-label", labelText);
+  options.forEach(([optionValue, optionLabel]) => {
+    const button = el("button", "segment", optionLabel); button.type = "button";
+    button.setAttribute("aria-pressed", String(optionValue === value));
+    button.addEventListener("click", () => {
+      group.querySelectorAll(".segment").forEach((segment) => segment.setAttribute("aria-pressed", String(segment === button)));
+      onChange(optionValue);
+    });
+    group.append(button);
+  });
+  wrap.append(group);
+  return wrap;
+}
+
+let styleGroupOpen = false; // remembers whether "Style" is unfolded while switching between blocks
+
 function renderEditor() {
   builderList.replaceChildren();
   profileSettings.replaceChildren();
-  profileSettings.append(colorField("Profile background", profile.backgroundColor || "#ffffff", (value) => {
-    profile.backgroundColor = value;
+  editorSyncers = [];
+  profileSettings.append(colorField("Profile background", profile.backgroundColor, (value) => {
+    if (value) profile.backgroundColor = value;
+    else delete profile.backgroundColor;
     renderPreview();
   }));
+  const count = el("p", "builder-count", profile.blocks.length ? `${profile.blocks.length} block${profile.blocks.length === 1 ? "" : "s"} · click one to edit it` : "");
+  builderList.append(count);
   if (!profile.blocks.length) builderList.append(el("p", "empty-editor", "No blocks yet. Add one to start building your profile."));
+
   profile.blocks.forEach((block, index) => {
+    const selected = block.id === selectedBlockId;
     const card = el("article", "builder-card");
-    const head = el("div", "builder-card-head"); const title = el("strong", "builder-type", block.type); const actions = el("div", "card-actions");
-    const moveUp = el("button", "icon-button", "↑"); moveUp.type = "button"; moveUp.setAttribute("aria-label", "Move block up"); moveUp.disabled = index === 0; moveUp.onclick = () => moveBlock(index, -1);
-    const moveDown = el("button", "icon-button", "↓"); moveDown.type = "button"; moveDown.setAttribute("aria-label", "Move block down"); moveDown.disabled = index === profile.blocks.length - 1; moveDown.onclick = () => moveBlock(index, 1);
-    const remove = el("button", "icon-button", "×"); remove.type = "button"; remove.setAttribute("aria-label", "Remove block"); remove.onclick = () => { profile.blocks.splice(index, 1); refresh(); };
-    actions.append(moveUp, moveDown, remove); head.append(title, actions); card.append(head);
-    const controls = el("div", "field-grid");
-    controls.append(selectField("Section", block.section, ["header", "body", "footer"], (value) => { block.section = value; renderPreview(); }));
-    controls.append(selectField("Size", block.style.size, ["small", "medium", "large"], (value) => { block.style.size = value; renderPreview(); }));
-    controls.append(selectField("Alignment", block.style.align, ["left", "center", "right"], (value) => { block.style.align = value; renderPreview(); }));
-    controls.append(selectField("Color", block.style.color, ["default", "accent", "muted"], (value) => { block.style.color = value; renderPreview(); }));
-    controls.append(colorField("Text color", block.style.textColor || "#252b36", (value) => { block.style.textColor = value; renderPreview(); }));
-    const visibleLabel = el("label", "check-label", "Visible"); const visible = document.createElement("input"); visible.type = "checkbox"; visible.checked = block.visible; visible.onchange = () => { block.visible = visible.checked; renderPreview(); }; visibleLabel.prepend(visible); controls.append(visibleLabel); card.append(controls);
+    card.dataset.blockId = block.id;
+    card.classList.toggle("is-selected", selected);
+    card.classList.toggle("is-hidden", !block.visible);
+    const bodyId = `block-body-${index}`;
+
+    // Header: always visible. Clicking it opens / closes the card.
+    const head = el("div", "builder-card-head");
+    const toggleButton = el("button", "builder-toggle"); toggleButton.type = "button";
+    toggleButton.setAttribute("aria-expanded", String(selected)); toggleButton.setAttribute("aria-controls", bodyId);
+    const titles = el("span", "builder-titles");
+    titles.append(el("strong", "builder-type", blockLabels[block.type] || block.type), el("span", "builder-summary", blockSummary(block)));
+    const chevron = el("span", "builder-chevron"); chevron.innerHTML = svgIcon.chevron;
+    const blockIcon = el("span", "block-icon"); blockIcon.innerHTML = blockIcons[block.type] || iconSvg("M5 5h14v14H5z");
+    toggleButton.append(blockIcon, titles, chevron);
+    toggleButton.addEventListener("click", () => selectBlock(selectedBlockId === block.id ? null : block.id));
+
+    const actions = el("div", "card-actions");
+    const visibility = iconButton(block.visible ? "eye" : "eyeOff", block.visible ? "Hide block" : "Show block", (button) => {
+      block.visible = !block.visible;
+      button.innerHTML = svgIcon[block.visible ? "eye" : "eyeOff"];
+      button.setAttribute("aria-label", block.visible ? "Hide block" : "Show block"); button.title = button.getAttribute("aria-label");
+      card.classList.toggle("is-hidden", !block.visible);
+      renderPreview();
+    }, "visibility-button");
+    const moveUp = iconButton("up", "Move block up", () => moveBlock(index, -1)); moveUp.disabled = index === 0;
+    const moveDown = iconButton("down", "Move block down", () => moveBlock(index, 1)); moveDown.disabled = index === profile.blocks.length - 1;
+    const remove = iconButton("trash", "Remove block", () => removeBlock(index), "danger");
+    actions.append(visibility, moveUp, moveDown, remove);
+    head.append(toggleButton, actions);
+
+    const body = el("div", "builder-card-body"); body.id = bodyId;
     const props = block.props;
+    // Every content field reads its value through a function so it can be re-synced after inline edits.
+    const bind = (labelText, read, onChange, options) => {
+      const limits = textLimits(block, labelText);
+      const node = field(labelText, read, (value) => { onChange(value); syncPreviewText(block); updateCardSummary(block.id); save(); }, { ...options, ...limits });
+      editorSyncers.push({ blockId: block.id, input: node.querySelector("input, textarea"), read });
+      return node;
+    };
+    const area = (labelText, read, onChange, rows = 4) => bind(labelText, read, onChange, { multiline: true, rows });
+
+    const contentFields = el("div", "content-fields");
+    if (defaultProps[block.type]?.title !== undefined) contentFields.append(bind("Heading", () => props.title, (v) => { props.title = v; }));
     if (block.type === "intro") {
-      card.append(field("Name", props.name, (v) => { props.name = v; renderPreview(); }), field("Role", props.role, (v) => { props.role = v; renderPreview(); }), field("Image URL", props.image, (v) => { props.image = v; renderPreview(); }), field("Status (optional)", props.status, (v) => { props.status = v; renderPreview(); }));
-    } else if (block.type === "bio") card.append(field("Description", props.text, (v) => { props.text = v; renderPreview(); }));
-    else if (block.type === "skills") card.append(field("Skills (comma separated)", (props.items || []).join(", "), (v) => { props.items = v.split(",").map((part) => part.trim()).filter(Boolean); renderPreview(); }));
-    else if (block.type === "status") card.append(field("Status text", props.text, (v) => { props.text = v; renderPreview(); }));
-    else if (block.type === "links") card.append(field("Links (Label|URL, comma separated)", (props.items || []).map((item) => `${item.label}|${item.url}`).join(", "), (v) => { props.items = v.split(",").map((part) => { const [label, ...url] = part.trim().split("|"); return { label: label?.trim(), url: url.join("|").trim() }; }).filter((item) => item.label && item.url); renderPreview(); }));
-    else if (block.type === "stats") card.append(field("Stats (Value|Label, comma separated)", (props.items || []).map((item) => `${item.value}|${item.label}`).join(", "), (v) => { props.items = v.split(",").map((part) => { const [value, ...label] = part.trim().split("|"); return { value: value?.trim(), label: label.join("|").trim() }; }).filter((item) => item.value); renderPreview(); }));
+      contentFields.append(
+        bind("Name", () => props.name, (v) => { props.name = v; }),
+        bind("Role", () => props.role, (v) => { props.role = v; }),
+        bind("Image URL", () => props.image, (v) => { props.image = v; }),
+        bind("Status (optional)", () => props.status, (v) => { props.status = v; })
+      );
+    } else if (block.type === "bio") contentFields.append(area("Description", () => props.text, (v) => { props.text = v; }, 5));
+    else if (["skills", "techStack", "services"].includes(block.type)) contentFields.append(bind("Items (comma separated)", () => filledItems(props.items).join(", "), (v) => { props.items = v.split(",").map((part) => part.trim()).filter(Boolean); }));
+    else if (block.type === "status") contentFields.append(bind("Status text", () => props.text, (v) => { props.text = v; }));
+    else if (block.type === "links") contentFields.append(area("Links (Label | URL, one per line)", () => filledItems(props.items).map((item) => `${item.label} | ${item.url || ""}`).join("\n"), (v) => {
+      props.items = lines(v).map((line) => { const [label, ...url] = cells(line); return { label, url: url.join("|") }; }).filter((item) => item.label);
+    }));
+    else if (block.type === "stats") contentFields.append(area("Stats (Value | Label, one per line)", () => filledItems(props.items).map((item) => `${item.value} | ${item.label}`).join("\n"), (v) => {
+      props.items = lines(v).map((line) => { const [value, ...label] = cells(line); return { value, label: label.join(" | ") }; }).filter((item) => item.value || item.label);
+    }));
+    else if (block.type === "projects") contentFields.append(area("Projects (Title | Details | URL, one per line)", () => filledItems(props.items).map((item) => [item.name, item.detail, item.url].filter((part, i) => i < 2 || part).join(" | ")).join("\n"), (v) => {
+      props.items = lines(v).map((line) => {
+        const [name, ...rest] = cells(line);
+        let url = "";
+        if (rest.length >= 2 || (rest.length === 1 && looksLikeUrl(rest[0]))) url = rest.pop();
+        return { name, detail: rest.join(" | "), url };
+      }).filter((item) => item.name);
+    }, 5));
+    else if (["education", "experience", "certificates", "languages"].includes(block.type)) contentFields.append(area("Items (Title | Details, one per line)", () => filledItems(props.items).map((item) => `${item.name} | ${item.detail}`).join("\n"), (v) => {
+      props.items = lines(v).map((line) => { const [name, ...detail] = cells(line); return { name, detail: detail.join(" | ") }; }).filter((item) => item.name);
+    }, 5));
+    else if (["quote", "testimonial"].includes(block.type)) contentFields.append(area("Quote", () => props.text, (v) => { props.text = v; }, 3), bind("Attribution", () => props.author, (v) => { props.author = v; }));
+    else if (block.type === "cta") contentFields.append(area("Text", () => props.text, (v) => { props.text = v; }, 2), bind("Button label", () => props.label, (v) => { props.label = v; }), bind("Link (https:// or mailto:)", () => props.url, (v) => { props.url = v; }));
+    else if (block.type === "gallery") contentFields.append(area("Image URLs (one per line)", () => (props.items || []).map((item) => item.url).join("\n"), (v) => {
+      const alts = new Map((props.items || []).map((item) => [item.url, item.alt]));
+      props.items = lines(v).map((url) => ({ url, alt: alts.get(url) || "Portfolio image" }));
+    }, 4));
+    else if (block.type === "video") contentFields.append(bind("YouTube or Vimeo link", () => props.url, (v) => { props.url = v; }));
+
+    // Style options, folded away by default.
+    const style = el("details", "style-group"); style.open = styleGroupOpen;
+    style.addEventListener("toggle", () => { styleGroupOpen = style.open; });
+    const styleSummary = el("summary", "style-summary", "Style");
+    styleSummary.append(el("span", "style-hint", `${block.section} · ${block.style.size} · ${block.style.align}`));
+    const updateHint = () => { styleSummary.querySelector(".style-hint").textContent = `${block.section} · ${block.style.size} · ${block.style.align}`; };
+    const styleFields = el("div", "style-fields");
+    styleFields.append(
+      segmentedField("Section", block.section, [["header", "Header"], ["body", "Body"], ["footer", "Footer"]], (value) => { block.section = value; updateHint(); renderPreview(); }),
+      segmentedField("Size", block.style.size, [["small", "S"], ["medium", "M"], ["large", "L"]], (value) => { block.style.size = value; updateHint(); renderPreview(); }),
+      segmentedField("Alignment", block.style.align, [["left", "Left"], ["center", "Center"], ["right", "Right"]], (value) => { block.style.align = value; updateHint(); renderPreview(); }),
+      segmentedField("Color", block.style.color, [["default", "Default"], ["accent", "Accent"], ["muted", "Muted"]], (value) => { block.style.color = value; renderPreview(); }),
+      colorField("Custom text color", block.style.textColor, (value) => { if (value) block.style.textColor = value; else delete block.style.textColor; renderPreview(); })
+    );
+    style.append(styleSummary, styleFields);
+
+    body.append(contentFields, style);
+    card.append(head, body);
     builderList.append(card);
   });
+
+  const addAtEnd = el("button", "add-block-inline", "＋ Add block"); addAtEnd.type = "button";
+  addAtEnd.addEventListener("click", () => openBlockPicker());
+  builderList.append(addAtEnd);
 }
 
 function refresh() { renderEditor(); renderPreview(); }
@@ -142,14 +530,28 @@ function moveBlock(index, direction) {
   const [block] = profile.blocks.splice(index, 1);
   profile.blocks.splice(target, 0, block);
   refresh();
-  builderList.children[target]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const card = builderList.querySelector(`.builder-card[data-block-id="${block.id}"]`);
+  card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  card?.querySelector(`[aria-label="${direction < 0 ? "Move block up" : "Move block down"}"]`)?.focus({ preventScroll: true });
 }
 function colorField(labelText, value, onChange) {
-  const label = el("label", "field-label color-field", labelText);
-  const input = document.createElement("input"); input.type = "color"; input.value = value;
-  input.addEventListener("input", () => onChange(input.value)); label.append(input); return label;
+  const field = el("div", "field-label color-field");
+  field.append(el("span", "color-field-title", labelText));
+  const controls = el("div", "color-controls");
+  const input = document.createElement("input"); input.type = "color"; input.value = value || "#ffffff"; input.setAttribute("aria-label", labelText);
+  const state = el("span", value ? "color-value" : "color-value is-auto", value || "Auto");
+  const reset = el("button", "color-reset", "Reset"); reset.type = "button"; reset.disabled = !value;
+  input.addEventListener("input", () => { state.textContent = input.value; state.classList.remove("is-auto"); reset.disabled = false; onChange(input.value); });
+  reset.addEventListener("click", () => { input.value = "#ffffff"; state.textContent = "Auto"; state.classList.add("is-auto"); reset.disabled = true; onChange(null); });
+  controls.append(input, state, reset); field.append(controls); return field;
 }
-function newBlock(type) { return { id: `${type}-${Date.now()}`, type, section: type === "intro" ? "header" : type === "links" ? "footer" : "body", visible: true, props: structuredClone(defaultProps[type]), style: { size: type === "intro" ? "large" : "medium", align: "left", color: type === "intro" || type === "skills" ? "accent" : "default" } }; }
+function newBlock(type) {
+  const props = structuredClone(defaultProps[type]);
+  // New blocks start empty (the editor shows faded placeholders), but keep their default heading.
+  Object.keys(props).forEach((key) => { if (typeof props[key] === "string" && key !== "title") props[key] = ""; });
+  if (Array.isArray(props.items)) props.items = [];
+  return { id: `${type}-${Date.now()}`, type, section: type === "intro" ? "header" : ["links", "cta"].includes(type) ? "footer" : "body", visible: true, props, style: { size: type === "intro" ? "large" : "medium", align: "left", color: type === "intro" || type === "skills" ? "accent" : "default" } };
+}
 function setTheme(theme, persist = true) { const safe = theme === "dark" ? "dark" : "light"; root.dataset.theme = safe; toggle.textContent = safe === "dark" ? "Switch to light mode" : "Switch to dark mode"; toggle.setAttribute("aria-pressed", String(safe === "dark")); if (persist) { try { localStorage.setItem("profile-theme", safe); } catch {} } }
 
 toggle.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
@@ -176,32 +578,35 @@ document.querySelector("#home-link").addEventListener("click", (event) => { even
 
 let templates = [];
 let activeTemplate = null;
-// A template supplies only the layout (section, order, size, alignment, color preset).
-// The content always comes from the user's own blocks; the template's sample content
-// is used only when the user has no blocks at all, so previews are never empty.
+// Template previews (cards + modal) always show the template's own sample person.
+// Applying a template: the template decides which blocks exist and their layout.
+//  - If the user already has a block of that type, the user's content is kept in the new layout.
+//  - Otherwise the template's sample block is added so the user can edit it.
+//  - User blocks the template doesn't use are kept but hidden (visible: false), so nothing is lost.
+function sampleBlocks(template) { return template.profile.blocks; }
 function blocksForTemplate(template) {
   const userBlocks = profile.blocks || [];
-  if (!userBlocks.length) return structuredClone(template.profile.blocks);
   const used = new Set();
-  const laidOut = template.profile.blocks.map((layout) => {
+  const stamp = Date.now();
+  const laidOut = template.profile.blocks.map((layout, position) => {
     const index = userBlocks.findIndex((block, i) => !used.has(i) && block.type === layout.type);
-    if (index === -1) return null;
+    if (index === -1) return { ...structuredClone(layout), id: `${layout.type}-${stamp}-${position}` };
     used.add(index);
     const block = structuredClone(userBlocks[index]);
-    const { textColor, bgColor } = block.style || {};
+    const { textColor } = block.style || {};
     block.section = layout.section;
-    block.style = { ...structuredClone(layout.style || {}) };
+    block.visible = true;
+    block.style = structuredClone(layout.style || {});
     if (textColor) block.style.textColor = textColor;
-    if (bgColor) block.style.bgColor = bgColor;
     return block;
-  }).filter(Boolean);
-  const kept = userBlocks.filter((_, i) => !used.has(i)).map((block) => structuredClone(block));
+  });
+  const kept = userBlocks.filter((_, i) => !used.has(i)).map((block) => ({ ...structuredClone(block), visible: false }));
   return [...laidOut, ...kept];
 }
 function renderTemplateModal(template) {
   document.querySelector("#modal-title").textContent = template.name;
   modalContent.replaceChildren();
-  const blocks = blocksForTemplate(template);
+  const blocks = sampleBlocks(template);
   ["header", "body", "footer"].forEach((name) => {
     const section = el("section", `profile-section section-${name}`);
     blocks.filter((block) => block.visible && block.section === name).forEach((block) => section.append(makeBlock(block)));
@@ -218,7 +623,7 @@ function renderTemplates() {
     const card = el("article", "template-card");
     const miniature = el("div", "template-mini");
     const sample = el("div", "template-sample profile-card");
-    blocksForTemplate(template).filter((block) => block.visible).slice(0, 3).forEach((block) => sample.append(makeBlock(block)));
+    sampleBlocks(template).filter((block) => block.visible).slice(0, 3).forEach((block) => sample.append(makeBlock(block)));
     miniature.append(sample);
     const preview = el("button", "template-eye", "◉"); preview.type = "button"; preview.setAttribute("aria-label", `Preview ${template.name}`); preview.title = "Preview template";
     preview.onclick = () => { activeTemplate = template; renderTemplateModal(template); modal.showModal(); };
@@ -241,12 +646,250 @@ function applyTemplate(template) {
 document.querySelector("#close-modal").addEventListener("click", () => modal.close());
 document.querySelector("#modal-use").addEventListener("click", () => { if (activeTemplate) applyTemplate(activeTemplate); modal.close(); });
 modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
-document.querySelector("#add-block").addEventListener("click", () => {
-  const chooser = document.createElement("select"); chooser.className = "add-picker"; chooser.setAttribute("aria-label", "Choose block type");
-  ["intro", "bio", "skills", "links", "stats", "status"].forEach((type) => { const option = el("option", "", type); option.value = type; chooser.append(option); });
-  const button = document.querySelector("#add-block"); button.replaceWith(chooser); chooser.focus();
-  chooser.addEventListener("change", () => { profile.blocks.push(newBlock(chooser.value)); refresh(); chooser.replaceWith(button); });
-  chooser.addEventListener("blur", () => chooser.replaceWith(button), { once: true });
+// ---------- "Add block" window ----------
+// A centered dialog that always fits the screen (its list scrolls), grouped and searchable.
+const blockGroups = [
+  ["Basics", ["intro", "bio", "status", "links"]],
+  ["Skills & numbers", ["skills", "techStack", "stats", "languages"]],
+  ["Career", ["experience", "education", "projects", "certificates"]],
+  ["Showcase", ["gallery", "video", "quote", "testimonial"]],
+  ["Business", ["services", "cta"]]
+];
+const blockDescriptions = {
+  intro: "Photo, name, role and status", bio: "A short paragraph about you", status: "A small availability badge", links: "Buttons to your profiles and sites",
+  skills: "Skills shown as chips", techStack: "Tools and technologies you use", stats: "Big numbers with labels", languages: "Languages and your level",
+  experience: "Jobs, roles and dates", education: "Schools, degrees and years", projects: "Work with a description and link", certificates: "Courses and certifications",
+  gallery: "A grid of images", video: "A YouTube or Vimeo video", quote: "A motto or favourite quote", testimonial: "Kind words from a client",
+  services: "What you offer", cta: "A big button, like “Book a call”"
+};
+let blockPicker = null;
+
+function buildBlockPicker() {
+  const dialog = el("dialog", "block-picker"); dialog.setAttribute("aria-labelledby", "block-picker-title");
+  const head = el("div", "block-picker-head");
+  const heading = el("div"); heading.append(el("p", "kicker", "ADD TO YOUR PAGE"), el("h2", "", "Choose a block")); heading.querySelector("h2").id = "block-picker-title";
+  const close = el("button", "icon-button", "×"); close.type = "button"; close.setAttribute("aria-label", "Close"); close.addEventListener("click", () => dialog.close());
+  head.append(heading, close);
+  const search = document.createElement("input"); search.type = "search"; search.className = "block-picker-search"; search.placeholder = "Search blocks…"; search.setAttribute("aria-label", "Search blocks");
+  const list = el("div", "block-picker-list");
+  const empty = el("p", "empty-note block-picker-empty", "No block matches your search."); empty.hidden = true;
+  dialog.append(head, search, list, empty);
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); }); // click on the backdrop
+  search.addEventListener("input", () => filterBlockPicker());
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    list.querySelector(".block-tile:not([hidden]):not(:disabled)")?.click();
+  });
+  document.body.append(dialog);
+  return dialog;
+}
+function filterBlockPicker() {
+  const query = blockPicker.querySelector(".block-picker-search").value.trim().toLowerCase();
+  let shown = 0;
+  blockPicker.querySelectorAll(".block-group").forEach((group) => {
+    let groupShown = 0;
+    group.querySelectorAll(".block-tile").forEach((tile) => {
+      const match = !query || tile.dataset.search.includes(query);
+      tile.hidden = !match; if (match) groupShown++;
+    });
+    group.hidden = !groupShown; shown += groupShown;
+  });
+  blockPicker.querySelector(".block-picker-empty").hidden = shown > 0;
+}
+function openBlockPicker() {
+  blockPicker ||= buildBlockPicker();
+  const list = blockPicker.querySelector(".block-picker-list");
+  list.replaceChildren();
+  const hasIntro = profile.blocks.some((block) => block.type === "intro");
+  blockGroups.forEach(([groupName, types]) => {
+    const group = el("section", "block-group");
+    group.append(el("h3", "block-group-title", groupName));
+    const grid = el("div", "block-grid");
+    types.forEach((type) => {
+      const tile = el("button", "block-tile"); tile.type = "button";
+      tile.dataset.search = `${blockLabels[type]} ${blockDescriptions[type]} ${type}`.toLowerCase();
+      const copy = el("span", "block-tile-copy");
+      copy.append(el("strong", "", blockLabels[type]), el("span", "", type === "intro" && hasIntro ? "Already on your page" : blockDescriptions[type]));
+      const blockIcon = el("span", "block-icon"); blockIcon.innerHTML = blockIcons[type] || iconSvg("M5 5h14v14H5z");
+      tile.append(blockIcon, copy);
+      tile.disabled = type === "intro" && hasIntro; // one introduction per profile
+      tile.addEventListener("click", () => addBlock(type));
+      grid.append(tile);
+    });
+    group.append(grid); list.append(group);
+  });
+  const search = blockPicker.querySelector(".block-picker-search");
+  search.value = ""; filterBlockPicker();
+  blockPicker.showModal();
+  search.focus();
+}
+// New blocks go right after the selected block (or at the end), and open straight away.
+function addBlock(type) {
+  const block = newBlock(type);
+  const selectedIndex = profile.blocks.findIndex((item) => item.id === selectedBlockId);
+  profile.blocks.splice(selectedIndex === -1 ? profile.blocks.length : selectedIndex + 1, 0, block);
+  selectedBlockId = block.id;
+  blockPicker?.close();
+  refresh();
+  const card = builderList.querySelector(`.builder-card[data-block-id="${block.id}"]`);
+  card?.scrollIntoView({ block: "center", behavior: "smooth" });
+  card?.querySelector(".content-fields input, .content-fields textarea")?.focus({ preventScroll: true });
+}
+document.querySelector("#add-block").addEventListener("click", () => openBlockPicker());
+
+// ---------- Remove with Undo ----------
+let undoToast = null;
+let undoTimer = null;
+function removeBlock(index) {
+  const [removed] = profile.blocks.splice(index, 1);
+  if (!removed) return;
+  if (selectedBlockId === removed.id) selectedBlockId = null;
+  refresh();
+  showUndo(`${blockLabels[removed.type] || "Block"} removed`, () => {
+    profile.blocks.splice(Math.min(index, profile.blocks.length), 0, removed);
+    selectedBlockId = removed.id;
+    refresh();
+    builderList.querySelector(`.builder-card[data-block-id="${removed.id}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+}
+function showUndo(message, undo) {
+  if (!undoToast) {
+    undoToast = el("div", "undo-toast"); undoToast.setAttribute("role", "status");
+    document.body.append(undoToast);
+  }
+  clearTimeout(undoTimer);
+  const button = el("button", "undo-button", "Undo"); button.type = "button";
+  button.addEventListener("click", () => { clearTimeout(undoTimer); undoToast.classList.remove("is-visible"); undo(); });
+  undoToast.replaceChildren(el("span", "", message), button);
+  undoToast.classList.add("is-visible");
+  undoTimer = setTimeout(() => undoToast.classList.remove("is-visible"), 6000);
+}
+
+// ---------- Inline editing in the editor preview (#preview-content) ----------
+// Typing updates `profile` and saves, but does not rebuild the preview (that would move the caret).
+// When the field loses focus, the profile page and the left-panel fields are brought up to date.
+let inlineEdit = null; // { node, block, original }
+
+function readInlineValue(node) {
+  const value = node.innerText.replace(/\n$/, "");
+  return node.dataset.multiline ? value : value.replace(/\s*\n\s*/g, " ");
+}
+function setFieldValue(block, path, value) {
+  const parts = path.split(".");
+  if (parts[0] !== "items") { block.props[parts[0]] = value; return; }
+  // Editing a placeholder in an empty list creates empty items first, never sample data.
+  if (!Array.isArray(block.props.items) || !block.props.items.length) block.props.items = (defaultProps[block.type]?.items || []).map(blankLike);
+  const index = Number(parts[1]);
+  if (parts.length === 2) block.props.items[index] = value;
+  else if (block.props.items[index] && typeof block.props.items[index] === "object") block.props.items[index][parts[2]] = value;
+}
+function applyInlineValue(node) {
+  const limits = inlineLimits(inlineEdit.block, node.dataset.field);
+  let value = readInlineValue(node);
+  if (value.length > limits.max) {
+    value = value.slice(0, limits.max);
+    node.textContent = value;
+  }
+  setFieldValue(inlineEdit.block, node.dataset.field, value);
+  node.dataset.empty = String(!value);
+  node.classList.toggle("below-minimum", Boolean(value.trim()) && value.trim().length < limits.min);
+  save();
+}
+// Selecting a block highlights it in the preview and opens its card (only one card is open at a time).
+function selectBlock(blockId) {
+  selectedBlockId = blockId;
+  previewContent.querySelectorAll(".profile-block").forEach((node) => node.classList.toggle("is-selected", node.dataset.blockId === blockId));
+  builderList.querySelectorAll(".builder-card").forEach((card) => {
+    const selected = card.dataset.blockId === blockId;
+    card.classList.toggle("is-selected", selected);
+    card.querySelector(".builder-toggle")?.setAttribute("aria-expanded", String(selected));
+  });
+  if (blockId) requestAnimationFrame(() => builderList.querySelector(`.builder-card[data-block-id="${blockId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+}
+function startInlineEdit(node, block) {
+  const limits = inlineLimits(block, node.dataset.field);
+  node.dataset.max = String(limits.max);
+  node.dataset.min = String(limits.min);
+  node.title = `Min ${limits.min} · Max ${limits.max} characters`;
+  inlineEdit = { node, block, original: readInlineValue(node) };
+  node.contentEditable = "plaintext-only";
+  if (node.contentEditable !== "plaintext-only") node.contentEditable = "true";
+  node.focus();
+  const range = document.createRange(); range.selectNodeContents(node); range.collapse(false);
+  const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+}
+function inlineLimits(block, path) {
+  const key = path.split(".").at(-1);
+  if (key === "title") return { min: 2, max: 60 };
+  if (key === "name") return { min: 2, max: 80 };
+  if (key === "role" || key === "author") return { min: 2, max: 100 };
+  if (key === "text") return { min: 20, max: block.type === "status" ? 60 : 800 };
+  if (key === "detail") return { min: 10, max: 300 };
+  if (key === "label") return { min: 2, max: 50 };
+  if (key === "value") return { min: 1, max: 16 };
+  return { min: 2, max: 100 };
+}
+
+previewContent.addEventListener("click", (event) => {
+  if (document.querySelector("#editor-view").hidden) return;
+  if (event.target.closest("a")) event.preventDefault(); // links in the editor are edited, not followed
+  const blockNode = event.target.closest("[data-block-id]");
+  if (!blockNode) return;
+  const block = profile.blocks.find((item) => item.id === blockNode.dataset.blockId);
+  if (!block) return;
+  if (selectedBlockId !== block.id) selectBlock(block.id);
+  const fieldNode = event.target.closest("[data-field]");
+  if (fieldNode && inlineEdit?.node !== fieldNode) startInlineEdit(fieldNode, block);
+});
+previewContent.addEventListener("keydown", (event) => {
+  if (!inlineEdit || event.target !== inlineEdit.node) return;
+  const node = inlineEdit.node;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    node.textContent = inlineEdit.original;
+    applyInlineValue(node);
+    node.blur();
+  } else if (event.key === "Enter" && (!node.dataset.multiline || event.ctrlKey || event.metaKey)) {
+    event.preventDefault(); // Enter finishes the edit; in multi-line text Ctrl/Cmd+Enter does
+    node.blur();
+  }
+});
+previewContent.addEventListener("beforeinput", (event) => {
+  if (!inlineEdit || event.target !== inlineEdit.node || !event.data) return;
+  const node = inlineEdit.node;
+  const selection = window.getSelection();
+  const selectedLength = selection?.toString().length || 0;
+  if (readInlineValue(node).length - selectedLength + event.data.length > Number(node.dataset.max)) event.preventDefault();
+});
+previewContent.addEventListener("paste", (event) => {
+  if (!inlineEdit || !inlineEdit.node.contains(event.target)) return;
+  event.preventDefault();
+  let pasted = event.clipboardData?.getData("text/plain") || "";
+  if (!inlineEdit.node.dataset.multiline) pasted = pasted.replace(/\s*\n\s*/g, " ");
+  const selection = window.getSelection();
+  const selectedLength = selection?.toString().length || 0;
+  const remaining = Number(inlineEdit.node.dataset.max) - (readInlineValue(inlineEdit.node).length - selectedLength);
+  pasted = pasted.slice(0, Math.max(remaining, 0));
+  document.execCommand("insertText", false, pasted);
+});
+previewContent.addEventListener("input", (event) => {
+  if (!inlineEdit || !inlineEdit.node.contains(event.target)) return;
+  applyInlineValue(inlineEdit.node);
+});
+previewContent.addEventListener("focusout", (event) => {
+  if (!inlineEdit || event.target !== inlineEdit.node) return;
+  const { node, block, original } = inlineEdit;
+  inlineEdit = null;
+  node.contentEditable = "false";
+  const value = readInlineValue(node);
+  node.classList.toggle("below-minimum", Boolean(value.trim()) && value.trim().length < Number(node.dataset.min));
+  if (!value) node.textContent = ""; // let the placeholder show again
+  if (value !== original) {
+    renderSections(content, profile.blocks); // profile page
+    syncEditorFields(block.id);              // left panel
+    save();
+  }
 });
 
 
@@ -270,11 +913,18 @@ async function init() {
     else { const response = await fetch("profile.json"); profile = await response.json(); }
     if (!Array.isArray(profile.blocks)) profile.blocks = [];
   } catch { profile = { theme: "light", blocks: [] }; }
+  profile.blocks.forEach((block) => {
+    block.props ||= {};
+    if (defaultProps[block.type]?.title && block.props.title === undefined) block.props.title = defaultProps[block.type].title;
+  });
   let theme = profile.theme || "light";
   try { theme = localStorage.getItem("profile-theme") || theme; } catch {}
   setTheme(theme, false); refresh(); renderTemplates(); showView("profile");
 }
 init();
+
+
+
 
 
 
