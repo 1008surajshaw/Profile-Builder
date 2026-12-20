@@ -45,8 +45,40 @@ const blockLabels = {
   education: "Education", experience: "Experience", projects: "Projects", certificates: "Certificates", techStack: "Tech stack",
   languages: "Languages", gallery: "Gallery", video: "Video", quote: "Quote", services: "Services", testimonial: "Testimonial", cta: "Call to action"
 };
+const socialIcons = {
+  github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3.9a3.4 3.4 0 0 0-1-2.6c3.3-.4 6.8-1.6 6.8-7.3A5.7 5.7 0 0 0 19.3 3.3 5.3 5.3 0 0 0 19.2 0S17.9-.4 14 2.1a13.5 13.5 0 0 0-7 0C3.1-.4 1.8 0 1.8 0a5.3 5.3 0 0 0-.1 3.3A5.7 5.7 0 0 0 .2 7.2c0 5.7 3.5 6.9 6.8 7.3a3.4 3.4 0 0 0-1 2.6V21" transform="translate(2 1) scale(.83)"/></svg>',
+  linkedin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v10M5 5v.1M10 19v-6a4 4 0 0 1 8 0v6M10 9v10"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',
+  facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-8h3l.5-4H14V7c0-1.2.4-2 2-2h2V1.5C17.3 1.3 16.3 1 15 1c-3.2 0-5 1.9-5 5v3H7v4h3v8"/></svg>',
+  email: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>',
+  website: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>'
+};
+function socialPlatform(value = "") {
+  const text = String(value).toLowerCase();
+  if (text.includes("github")) return "github";
+  if (text.includes("linkedin")) return "linkedin";
+  if (text.includes("instagram")) return "instagram";
+  if (text.includes("facebook")) return "facebook";
+  if (text.includes("mailto:") || text.includes("email")) return "email";
+  return "website";
+}
 const avatarFallback = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='48' fill='%23dce2ed'/%3E%3Ccircle cx='48' cy='37' r='17' fill='%238995aa'/%3E%3Cpath d='M16 91c4-21 16-31 32-31s28 10 32 31' fill='%238995aa'/%3E%3C/svg%3E";
 let selectedBlockId = null;
+
+const avatarStyles = [
+  ["avataaars", "Cartoon"], ["adventurer-neutral", "Adventurer"], ["lorelei", "Lorelei"], ["notionists", "Sketch"],
+  ["micah", "Micah"], ["fun-emoji", "Emoji"], ["bottts", "Robot"], ["pixel-art", "Pixel art"], ["initials", "Initials"]
+];
+const avatarStyleIds = new Set(avatarStyles.map(([id]) => id));
+function dicebearUrl(style, seed) { return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(String(seed || "profile").trim() || "profile")}`; }
+function avatarSrc(props = {}) {
+  if (avatarStyleIds.has(props.avatarStyle)) return dicebearUrl(props.avatarStyle, props.avatarSeed || props.name);
+  return safeUrl(props.image, { allowImageData: true }) || avatarFallback;
+}
+function avatarMode(props = {}) {
+  if (avatarStyleIds.has(props.avatarStyle)) return "generated";
+  return safeUrl(props.image, { allowImageData: true }) ? "image" : "none";
+}
 
 // Only http(s) and mailto links are rendered; images may also be inline data:image URLs.
 function safeUrl(url, { allowImageData = false } = {}) {
@@ -123,13 +155,19 @@ function makeBlock(block, { editable = false } = {}) {
   if (block.type === "intro") {
     const row = el("div", "intro-row");
     const image = el("img", "avatar");
-    image.alt = "Profile avatar";
-    image.src = safeUrl(props.image, { allowImageData: true }) || avatarFallback;
+    image.alt = props.name ? `${props.name}'s avatar` : "Profile avatar";
+    image.src = avatarSrc(props);
     image.addEventListener("error", () => { image.src = avatarFallback; }, { once: true });
+    let photo = image;
+    if (editable) {
+      photo = el("button", "avatar-button"); photo.type = "button";
+      photo.setAttribute("aria-label", "Change profile photo"); photo.title = "Change profile photo";
+      photo.append(image, el("span", "avatar-change", "Change"));
+    }
     const copy = el("div", "intro-copy");
     copy.append(text("h2", "profile-name", "name", "Your name"), text("p", "role", "role", "Your role"));
     if (props.status || editable) copy.append(makeStatus(props.status, editable ? "status" : null, "Add a status (optional)"));
-    row.append(image, copy); wrap.append(row);
+    row.append(photo, copy); wrap.append(row);
   } else if (block.type === "bio") {
     wrap.append(heading(), text("p", "bio-copy", "text", fallback.text, true));
     if (!props.text && !props.title) hideWhenEmpty();
@@ -143,10 +181,12 @@ function makeBlock(block, { editable = false } = {}) {
   } else if (block.type === "links") {
     wrap.append(heading());
     const list = el("div", "link-list");
-    listItems().forEach((item, index) => {
+    listItems().slice(0, 5).forEach((item, index) => {
       const href = safeUrl(item.url);
       if (!editable && !href) return;
       const link = editableText("a", "profile-link", item.label, `items.${index}.label`, placeholderFor(index, "label"));
+      const icon = el("span", "social-icon"); icon.innerHTML = socialIcons[item.platform || socialPlatform(item.label || item.url)] || socialIcons.website;
+      link.prepend(icon);
       if (href) { link.href = href; link.target = "_blank"; link.rel = "noreferrer noopener"; }
       list.append(link);
     });
@@ -235,6 +275,7 @@ function renderSections(target, blocks, options = {}) {
 function renderPreview() {
   renderSections(content, profile.blocks);
   renderSections(previewContent, profile.blocks, { editable: true });
+  updateDocumentMetadata();
   document.querySelectorAll(".profile-page .profile-card, .preview-stage .profile-card").forEach((card) => {
     if (profile.backgroundColor) card.style.setProperty("--profile-bg", profile.backgroundColor);
     else card.style.removeProperty("--profile-bg");
@@ -244,60 +285,73 @@ function renderPreview() {
   save();
 }
 
+function updateDocumentMetadata(view = document.querySelector(".page-view:not([hidden])")?.id?.replace("-view", "") || "profile") {
+  const intro = profile.blocks.find((block) => block.type === "intro");
+  const name = intro?.props?.name?.trim();
+  const studio = "Profile Studio";
+  if (view === "templates") document.title = `Templates | ${studio}`;
+  else if (view === "editor") document.title = `Edit profile${name ? ` | ${name}` : ""} | ${studio}`;
+  else document.title = name ? `${name} | Profile` : studio;
+  const favicon = document.querySelector("#site-favicon");
+  if (favicon) favicon.href = avatarSrc(intro?.props || {});
+}
+
 function save() {
   try { localStorage.setItem(storageKey, JSON.stringify(profile)); saveState.textContent = "Saved locally"; }
   catch { saveState.textContent = "Storage unavailable"; }
 }
 
-// Left-panel text field. `value` may be a function so the field can be re-synced after inline edits.
-// Updates on every keystroke ("input"), so the preview changes while typing.
-function field(labelText, value, onChange, { multiline = false, rows = 4, min = 0, max = 3000 } = {}) {
+const URL_MAX = 2048; const IMAGE_MAX = 300000;
+const MAX_LIST_ITEMS = 24;
+const TEXT_LIMITS = {
+  title: [2, 60], name: [2, 60], role: [2, 90], status: [2, 40], author: [2, 80], label: [1, 40],
+  value: [1, 12], itemName: [2, 80], detail: [2, 160], item: [1, 40], alt: [0, 120], avatarSeed: [0, 60], avatarStyle: [0, 40]
+};
+function limitsFor(block, path) {
+  const parts = String(path).split(".");
+  let key = parts.at(-1);
+  if (/^\d+$/.test(key)) key = "item";
+  else if (parts[0] === "items" && key === "name") key = "itemName";
+  if (key === "text") {
+    if (block.type === "status") return { min: 2, max: 40 };
+    if (block.type === "cta") return { min: 0, max: 200 };
+    if (block.type === "bio") return { min: 20, max: 600 };
+    return { min: 10, max: 300 };
+  }
+  if (key === "image" || (key === "url" && block.type === "gallery")) return { min: 0, max: IMAGE_MAX };
+  if (key === "url") return { min: 0, max: URL_MAX };
+  const [min, max] = TEXT_LIMITS[key] || [0, 200];
+  return { min, max };
+}
+const clip = (value, max) => String(value ?? "").slice(0, max);
+
+function field(labelText, value, onChange, { multiline = false, rows = 4, min = 0, max = 300, hint = null, count = true, placeholder = "" } = {}) {
   const label = el("label", "field-label", labelText);
   const read = typeof value === "function" ? value : () => value;
   const input = document.createElement(multiline ? "textarea" : "input");
   if (multiline) input.rows = rows; else input.type = "text";
   input.value = read() ?? "";
   input.maxLength = max;
-  input.setAttribute("aria-describedby", `limit-${Math.random().toString(36).slice(2)}`);
-  const hint = el("span", "field-limit", `${min ? `Min ${min} · ` : ""}Max ${max} characters`);
-  hint.id = input.getAttribute("aria-describedby");
-  const count = el("span", "field-count", `${input.value.length} / ${max}`);
-  input.addEventListener("input", () => onChange(input.value));
-  input.addEventListener("input", () => { count.textContent = `${input.value.length} / ${max}`; label.classList.toggle("below-minimum", Boolean(input.value) && input.value.trim().length < min); });
-  label.append(input, hint, count);
-  return label;
-}
-function textLimits(block, labelText) {
-  const label = labelText.toLowerCase();
-  if (label.includes("heading")) return { min: 2, max: 60 };
-  if (label === "name") return { min: 2, max: 60 };
-  if (label === "role") return { min: 2, max: 100 };
-  if (label.includes("description") || label === "quote" || label === "text") return { min: 20, max: 800 };
-  if (label.includes("status")) return { min: 2, max: 60 };
-  if (label.includes("attribution")) return { min: 2, max: 100 };
-  if (label.includes("button label")) return { min: 2, max: 40 };
-  if (label.includes("url") || label.includes("link") || label.includes("video")) return { min: 0, max: 2048 };
-  if (label.includes("items") || label.includes("stats") || label.includes("projects") || label.includes("image urls")) return { min: 0, max: 5000 };
-  return { min: 0, max: 300 };
-}
-function valueAtPath(block, path) {
-  const parts = path.split(".");
-  let value = block.props;
-  for (const part of parts) value = value?.[/^\d+$/.test(part) ? Number(part) : part];
-  return value ?? "";
-}
-function syncPreviewText(block) {
-  previewContent.querySelectorAll(`.profile-block[data-block-id="${CSS.escape(block.id)}"] [data-field]`).forEach((node) => {
-    if (node.isContentEditable) return;
-    const value = String(valueAtPath(block, node.dataset.field));
-    node.textContent = value;
-    node.dataset.empty = String(!value);
-    if (node instanceof HTMLAnchorElement && node.dataset.field === "label") {
-      const url = block.props.url || block.props.items?.[Number(node.dataset.field.split(".")[1])]?.url;
-      const safe = safeUrl(url);
-      if (safe) node.href = safe; else node.removeAttribute("href");
-    }
+  if (placeholder) input.placeholder = placeholder;
+  const footer = el("span", "field-footer");
+  const hintText = hint ?? (min ? `${min}–${max} characters` : `Up to ${max} characters`);
+  const hintNode = el("span", "field-limit", hintText);
+  hintNode.id = `hint-${Math.random().toString(36).slice(2)}`;
+  input.setAttribute("aria-describedby", hintNode.id);
+  const counter = el("span", "field-count", `${input.value.length} / ${max}`);
+  footer.append(hintNode);
+  if (count) footer.append(counter);
+  const check = () => {
+    counter.textContent = `${input.value.length} / ${max}`;
+    label.classList.toggle("below-minimum", Boolean(input.value.trim()) && input.value.trim().length < min);
+  };
+  input.addEventListener("input", () => {
+    if (input.value.length > max) input.value = input.value.slice(0, max);
+    check(); onChange(input.value);
   });
+  check();
+  label.append(input, footer);
+  return label;
 }
 function textareaField(labelText, value, onChange, rows = 4) { return field(labelText, value, onChange, { multiline: true, rows }); }
 
@@ -452,50 +506,66 @@ function renderEditor() {
     const body = el("div", "builder-card-body"); body.id = bodyId;
     const props = block.props;
     // Every content field reads its value through a function so it can be re-synced after inline edits.
-    const bind = (labelText, read, onChange, options) => {
-      const limits = textLimits(block, labelText);
-      const node = field(labelText, read, (value) => { onChange(value); syncPreviewText(block); updateCardSummary(block.id); save(); }, { ...options, ...limits });
+    const bind = (labelText, key, read, onChange, options = {}) => {
+      const node = field(labelText, read, (value) => {
+        onChange(value);
+        renderPreview();
+        updateCardSummary(block.id);
+        card.updatePhoto?.();
+        updateDocumentMetadata();
+      }, { ...limitsFor(block, key), ...options });
       editorSyncers.push({ blockId: block.id, input: node.querySelector("input, textarea"), read });
       return node;
     };
-    const area = (labelText, read, onChange, rows = 4) => bind(labelText, read, onChange, { multiline: true, rows });
+    const area = (labelText, key, read, onChange, rows = 4, options = {}) => bind(labelText, key, read, onChange, { multiline: true, rows, ...options });
+    const listArea = (labelText, read, onChange, hint, rows = 5) => area(labelText, "list", read, onChange, rows, { min: 0, max: 6000, count: false, hint: `${hint} · up to ${MAX_LIST_ITEMS} lines` });
+    const L = (key) => limitsFor(block, key).max;
+    const listLines = (value) => lines(value).slice(0, MAX_LIST_ITEMS);
 
     const contentFields = el("div", "content-fields");
-    if (defaultProps[block.type]?.title !== undefined) contentFields.append(bind("Heading", () => props.title, (v) => { props.title = v; }));
+    if (defaultProps[block.type]?.title !== undefined) contentFields.append(bind("Heading", "title", () => props.title, (v) => { props.title = v; }));
     if (block.type === "intro") {
       contentFields.append(
-        bind("Name", () => props.name, (v) => { props.name = v; }),
-        bind("Role", () => props.role, (v) => { props.role = v; }),
-        bind("Image URL", () => props.image, (v) => { props.image = v; }),
-        bind("Status (optional)", () => props.status, (v) => { props.status = v; })
+        bind("Name", "name", () => props.name, (v) => { props.name = v; }),
+        bind("Role", "role", () => props.role, (v) => { props.role = v; }),
+        photoField(block, card, bind),
+        bind("Status (optional)", "status", () => props.status, (v) => { props.status = v; })
       );
-    } else if (block.type === "bio") contentFields.append(area("Description", () => props.text, (v) => { props.text = v; }, 5));
-    else if (["skills", "techStack", "services"].includes(block.type)) contentFields.append(bind("Items (comma separated)", () => filledItems(props.items).join(", "), (v) => { props.items = v.split(",").map((part) => part.trim()).filter(Boolean); }));
-    else if (block.type === "status") contentFields.append(bind("Status text", () => props.text, (v) => { props.text = v; }));
-    else if (block.type === "links") contentFields.append(area("Links (Label | URL, one per line)", () => filledItems(props.items).map((item) => `${item.label} | ${item.url || ""}`).join("\n"), (v) => {
-      props.items = lines(v).map((line) => { const [label, ...url] = cells(line); return { label, url: url.join("|") }; }).filter((item) => item.label);
-    }));
-    else if (block.type === "stats") contentFields.append(area("Stats (Value | Label, one per line)", () => filledItems(props.items).map((item) => `${item.value} | ${item.label}`).join("\n"), (v) => {
-      props.items = lines(v).map((line) => { const [value, ...label] = cells(line); return { value, label: label.join(" | ") }; }).filter((item) => item.value || item.label);
-    }));
-    else if (block.type === "projects") contentFields.append(area("Projects (Title | Details | URL, one per line)", () => filledItems(props.items).map((item) => [item.name, item.detail, item.url].filter((part, i) => i < 2 || part).join(" | ")).join("\n"), (v) => {
-      props.items = lines(v).map((line) => {
+    } else if (block.type === "bio") contentFields.append(area("Description", "text", () => props.text, (v) => { props.text = v; }, 5));
+    else if (["skills", "techStack", "services"].includes(block.type)) contentFields.append(bind("Items (comma separated)", "list", () => filledItems(props.items).join(", "), (v) => {
+      props.items = v.split(",").map((part) => clip(part.trim(), L("items.0"))).filter(Boolean).slice(0, MAX_LIST_ITEMS);
+    }, { min: 0, max: 1200, count: false, hint: `Up to ${L("items.0")} characters per item` }));
+    else if (block.type === "status") contentFields.append(bind("Status text", "text", () => props.text, (v) => { props.text = v; }));
+    else if (block.type === "links") contentFields.append(listArea("Social links (Platform | Label | URL, max 5)", () => filledItems(props.items).slice(0, 5).map((item) => `${item.platform || socialPlatform(item.label || item.url)} | ${item.label} | ${item.url || ""}`).join("\n"), (v) => {
+      props.items = listLines(v).slice(0, 5).map((line) => {
+        const parts = cells(line);
+        const withPlatform = parts.length >= 3 && ["github", "linkedin", "instagram", "facebook", "email", "website"].includes(parts[0].toLowerCase());
+        const platform = withPlatform ? parts.shift().toLowerCase() : socialPlatform(parts[0] || parts[1]);
+        const label = withPlatform ? parts.shift() : parts.shift();
+        return { platform, label: clip(label, L("items.0.label")), url: clip(parts.join("|"), URL_MAX) };
+      }).filter((item) => item.label);
+    }, `Up to 5 links · label up to ${L("items.0.label")} characters`, 5));
+    else if (block.type === "stats") contentFields.append(listArea("Stats (Value | Label, one per line)", () => filledItems(props.items).map((item) => `${item.value} | ${item.label}`).join("\n"), (v) => {
+      props.items = listLines(v).map((line) => { const [value, ...label] = cells(line); return { value: clip(value, L("items.0.value")), label: clip(label.join(" | "), L("items.0.label")) }; }).filter((item) => item.value || item.label);
+    }, `Value up to ${L("items.0.value")}, label up to ${L("items.0.label")} characters`, 4));
+    else if (block.type === "projects") contentFields.append(listArea("Projects (Title | Details | URL, one per line)", () => filledItems(props.items).map((item) => [item.name, item.detail, item.url].filter((part, i) => i < 2 || part).join(" | ")).join("\n"), (v) => {
+      props.items = listLines(v).map((line) => {
         const [name, ...rest] = cells(line);
         let url = "";
         if (rest.length >= 2 || (rest.length === 1 && looksLikeUrl(rest[0]))) url = rest.pop();
-        return { name, detail: rest.join(" | "), url };
+        return { name: clip(name, L("items.0.name")), detail: clip(rest.join(" | "), L("items.0.detail")), url: clip(url, URL_MAX) };
       }).filter((item) => item.name);
-    }, 5));
-    else if (["education", "experience", "certificates", "languages"].includes(block.type)) contentFields.append(area("Items (Title | Details, one per line)", () => filledItems(props.items).map((item) => `${item.name} | ${item.detail}`).join("\n"), (v) => {
-      props.items = lines(v).map((line) => { const [name, ...detail] = cells(line); return { name, detail: detail.join(" | ") }; }).filter((item) => item.name);
-    }, 5));
-    else if (["quote", "testimonial"].includes(block.type)) contentFields.append(area("Quote", () => props.text, (v) => { props.text = v; }, 3), bind("Attribution", () => props.author, (v) => { props.author = v; }));
-    else if (block.type === "cta") contentFields.append(area("Text", () => props.text, (v) => { props.text = v; }, 2), bind("Button label", () => props.label, (v) => { props.label = v; }), bind("Link (https:// or mailto:)", () => props.url, (v) => { props.url = v; }));
-    else if (block.type === "gallery") contentFields.append(area("Image URLs (one per line)", () => (props.items || []).map((item) => item.url).join("\n"), (v) => {
+    }, `Title up to ${L("items.0.name")}, details up to ${L("items.0.detail")} characters`));
+    else if (["education", "experience", "certificates", "languages"].includes(block.type)) contentFields.append(listArea("Items (Title | Details, one per line)", () => filledItems(props.items).map((item) => `${item.name} | ${item.detail}`).join("\n"), (v) => {
+      props.items = listLines(v).map((line) => { const [name, ...detail] = cells(line); return { name: clip(name, L("items.0.name")), detail: clip(detail.join(" | "), L("items.0.detail")) }; }).filter((item) => item.name);
+    }, `Title up to ${L("items.0.name")}, details up to ${L("items.0.detail")} characters`));
+    else if (["quote", "testimonial"].includes(block.type)) contentFields.append(area("Quote", "text", () => props.text, (v) => { props.text = v; }, 3), bind("Attribution", "author", () => props.author, (v) => { props.author = v; }));
+    else if (block.type === "cta") contentFields.append(area("Text", "text", () => props.text, (v) => { props.text = v; }, 2), bind("Button label", "label", () => props.label, (v) => { props.label = v; }), bind("Link (https:// or mailto:)", "url", () => props.url, (v) => { props.url = v; }, { count: false, hint: "A web address or mailto: link" }));
+    else if (block.type === "gallery") contentFields.append(listArea("Image URLs (one per line)", () => (props.items || []).map((item) => item.url).join("\n"), (v) => {
       const alts = new Map((props.items || []).map((item) => [item.url, item.alt]));
-      props.items = lines(v).map((url) => ({ url, alt: alts.get(url) || "Portfolio image" }));
-    }, 4));
-    else if (block.type === "video") contentFields.append(bind("YouTube or Vimeo link", () => props.url, (v) => { props.url = v; }));
+      props.items = listLines(v).map((url) => ({ url: clip(url, IMAGE_MAX), alt: alts.get(url) || "Portfolio image" }));
+    }, "One image address per line", 4));
+    else if (block.type === "video") contentFields.append(bind("YouTube or Vimeo link", "url", () => props.url, (v) => { props.url = v; }, { count: false, hint: "Paste a normal YouTube or Vimeo link" }));
 
     // Style options, folded away by default.
     const style = el("details", "style-group"); style.open = styleGroupOpen;
@@ -552,7 +622,7 @@ function newBlock(type) {
   if (Array.isArray(props.items)) props.items = [];
   return { id: `${type}-${Date.now()}`, type, section: type === "intro" ? "header" : ["links", "cta"].includes(type) ? "footer" : "body", visible: true, props, style: { size: type === "intro" ? "large" : "medium", align: "left", color: type === "intro" || type === "skills" ? "accent" : "default" } };
 }
-function setTheme(theme, persist = true) { const safe = theme === "dark" ? "dark" : "light"; root.dataset.theme = safe; toggle.textContent = safe === "dark" ? "Switch to light mode" : "Switch to dark mode"; toggle.setAttribute("aria-pressed", String(safe === "dark")); if (persist) { try { localStorage.setItem("profile-theme", safe); } catch {} } }
+function setTheme(theme, persist = true) { const safe = theme === "dark" ? "dark" : "light"; root.dataset.theme = safe; const themeIcon = el("span", "theme-icon"); themeIcon.setAttribute("aria-hidden", "true"); themeIcon.innerHTML = safe === "dark" ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'; toggle.replaceChildren(themeIcon, el("span", "theme-text", safe === "dark" ? "Switch to light mode" : "Switch to dark mode")); toggle.setAttribute("aria-label", safe === "dark" ? "Switch to light mode" : "Switch to dark mode"); toggle.setAttribute("aria-pressed", String(safe === "dark")); if (persist) { try { localStorage.setItem("profile-theme", safe); } catch {} } }
 
 toggle.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
 
@@ -572,6 +642,7 @@ function showView(name) {
   });
   if (name === "editor") refresh();
   if (name === "templates") renderTemplates();
+  updateDocumentMetadata(name);
 }
 document.querySelectorAll(".nav-button").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
 document.querySelector("#home-link").addEventListener("click", (event) => { event.preventDefault(); showView("profile"); });
@@ -794,6 +865,7 @@ function applyInlineValue(node) {
   setFieldValue(inlineEdit.block, node.dataset.field, value);
   node.dataset.empty = String(!value);
   node.classList.toggle("below-minimum", Boolean(value.trim()) && value.trim().length < limits.min);
+  updateDocumentMetadata();
   save();
 }
 // Selecting a block highlights it in the preview and opens its card (only one card is open at a time).
@@ -819,20 +891,11 @@ function startInlineEdit(node, block) {
   const range = document.createRange(); range.selectNodeContents(node); range.collapse(false);
   const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
 }
-function inlineLimits(block, path) {
-  const key = path.split(".").at(-1);
-  if (key === "title") return { min: 2, max: 60 };
-  if (key === "name") return { min: 2, max: 80 };
-  if (key === "role" || key === "author") return { min: 2, max: 100 };
-  if (key === "text") return { min: 20, max: block.type === "status" ? 60 : 800 };
-  if (key === "detail") return { min: 10, max: 300 };
-  if (key === "label") return { min: 2, max: 50 };
-  if (key === "value") return { min: 1, max: 16 };
-  return { min: 2, max: 100 };
-}
+function inlineLimits(block, path) { return limitsFor(block, path); }
 
 previewContent.addEventListener("click", (event) => {
   if (document.querySelector("#editor-view").hidden) return;
+  if (event.target.closest(".avatar-button")) { openAvatarPicker(); return; }
   if (event.target.closest("a")) event.preventDefault(); // links in the editor are edited, not followed
   const blockNode = event.target.closest("[data-block-id]");
   if (!blockNode) return;
@@ -905,6 +968,227 @@ async function loadTemplates() {
   }
 }
 
+const jsonDialog = document.querySelector("#profile-json-dialog");
+const jsonInput = document.querySelector("#profile-json-input");
+const jsonErrors = document.querySelector("#profile-json-errors");
+function validateProfileData(value) {
+  const errors = [];
+  const fail = (path, message) => errors.push(`${path}: ${message}`);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return ["$: expected a profile object"];
+  if (value.theme !== undefined && !["light", "dark"].includes(value.theme)) fail("theme", "expected light or dark");
+  if (value.backgroundColor !== undefined && !/^#[\da-f]{6}$/i.test(value.backgroundColor)) fail("backgroundColor", "expected a six-digit hex color");
+  if (!Array.isArray(value.blocks)) { fail("blocks", "expected an array"); return errors; }
+  const ids = new Set();
+  const supported = new Set(Object.keys(defaultProps));
+  value.blocks.forEach((block, index) => {
+    const path = `blocks[${index}]`;
+    if (!block || typeof block !== "object" || Array.isArray(block)) { fail(path, "expected a block object"); return; }
+    if (typeof block.id !== "string" || !block.id.trim()) fail(`${path}.id`, "required non-empty string");
+    else if (ids.has(block.id)) fail(`${path}.id`, "duplicate block id"); else ids.add(block.id);
+    if (!supported.has(block.type)) fail(`${path}.type`, `unsupported type; use ${[...supported].join(", ")}`);
+    if (!["header", "body", "footer"].includes(block.section)) fail(`${path}.section`, "expected header, body, or footer");
+    if (typeof block.visible !== "boolean") fail(`${path}.visible`, "expected true or false");
+    if (!block.props || typeof block.props !== "object" || Array.isArray(block.props)) fail(`${path}.props`, "expected an object");
+    if (!block.style || typeof block.style !== "object" || Array.isArray(block.style)) fail(`${path}.style`, "expected a style object");
+    else {
+      if (!["small", "medium", "large"].includes(block.style.size)) fail(`${path}.style.size`, "expected small, medium, or large");
+      if (!["left", "center", "right"].includes(block.style.align)) fail(`${path}.style.align`, "expected left, center, or right");
+      if (!["default", "accent", "muted"].includes(block.style.color)) fail(`${path}.style.color`, "expected default, accent, or muted");
+      for (const key of ["textColor", "bgColor"]) if (block.style[key] && !/^#[\da-f]{6}$/i.test(block.style[key])) fail(`${path}.style.${key}`, "expected a six-digit hex color");
+    }
+    const props = block.props;
+    if (!props || typeof props !== "object") return;
+    const checkMax = (fieldPath, propPath, text) => {
+      const { max } = limitsFor(block, propPath);
+      if (text.length > max) fail(fieldPath, `too long (${text.length} characters, maximum ${max})`);
+    };
+    if (props.items !== undefined && !Array.isArray(props.items)) fail(`${path}.props.items`, "expected an array");
+    if (Array.isArray(props.items)) {
+      if (props.items.length > MAX_LIST_ITEMS) fail(`${path}.props.items`, `too many items (${props.items.length}, maximum ${MAX_LIST_ITEMS})`);
+      if (block.type === "links" && props.items.length > 5) fail(`${path}.props.items`, `social links are limited to 5 (received ${props.items.length})`);
+      props.items.forEach((item, itemIndex) => {
+        const itemPath = `${path}.props.items[${itemIndex}]`;
+        if (typeof item === "string") { checkMax(itemPath, `items.${itemIndex}`, item); return; }
+        if (!item || typeof item !== "object" || Array.isArray(item)) { fail(itemPath, "expected text or an item object"); return; }
+        Object.entries(item).forEach(([key, itemValue]) => {
+          if (typeof itemValue !== "string") { fail(`${itemPath}.${key}`, "expected text"); return; }
+          checkMax(`${itemPath}.${key}`, `items.${itemIndex}.${key}`, itemValue);
+          if (key === "platform" && !["github", "linkedin", "instagram", "facebook", "email", "website"].includes(itemValue)) fail(`${itemPath}.platform`, "expected github, linkedin, instagram, facebook, email, or website");
+          if (key === "url" && itemValue && !safeUrl(itemValue, { allowImageData: block.type === "gallery" })) fail(`${itemPath}.${key}`, "expected a valid http(s) or mailto link");
+        });
+      });
+    }
+    Object.entries(props).forEach(([key, propValue]) => {
+      if (key === "items") return;
+      if (typeof propValue !== "string") { fail(`${path}.props.${key}`, "expected text"); return; }
+      checkMax(`${path}.props.${key}`, key, propValue);
+      if (key === "url" && propValue && !safeUrl(propValue)) fail(`${path}.props.url`, "expected a valid http(s) or mailto link");
+      if (key === "image" && propValue && !safeUrl(propValue, { allowImageData: true })) fail(`${path}.props.image`, "expected a valid image link");
+      if (key === "avatarStyle" && propValue && !avatarStyleIds.has(propValue)) fail(`${path}.props.avatarStyle`, `unknown avatar style; use ${[...avatarStyleIds].join(", ")}`);
+    });
+  });
+  return errors;
+}
+function openJsonDialog() {
+  jsonInput.value = JSON.stringify(profile, null, 2);
+  jsonErrors.replaceChildren(); jsonErrors.hidden = true;
+  jsonDialog.showModal();
+}
+document.querySelector("#profile-json-open").addEventListener("click", openJsonDialog);
+document.querySelector("#profile-json-close").addEventListener("click", () => jsonDialog.close());
+document.querySelector("#profile-json-export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(profile, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url; link.download = "profile.json"; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+function showJsonErrors(errors) {
+  const shown = errors.slice(0, 12).map((error) => el("div", "", error));
+  if (errors.length > 12) shown.push(el("div", "", `…and ${errors.length - 12} more`));
+  jsonErrors.replaceChildren(el("strong", "", `Can't import: ${errors.length} problem${errors.length === 1 ? "" : "s"} found`), ...shown);
+  jsonErrors.hidden = false;
+}
+document.querySelector("#profile-json-import").addEventListener("click", () => {
+  let imported;
+  if (!jsonInput.value.trim()) { showJsonErrors(["Paste a profile JSON or upload a .json file first."]); return; }
+  try { imported = JSON.parse(jsonInput.value); }
+  catch (error) { showJsonErrors([`This isn't valid JSON (${error.message}).`]); return; }
+  const errors = validateProfileData(imported);
+  if (errors.length) { showJsonErrors(errors); return; }
+  profile = normalizeProfile(imported);
+  selectedBlockId = null;
+  if (imported.theme) setTheme(imported.theme);
+  save(); refresh(); jsonDialog.close(); showView("editor");
+});
+const jsonFile = document.querySelector("#profile-json-file");
+document.querySelector("#profile-json-upload").addEventListener("click", () => jsonFile.click());
+jsonFile.addEventListener("change", async () => {
+  const file = jsonFile.files?.[0];
+  jsonFile.value = "";
+  if (!file) return;
+  if (file.size > 1024 * 1024) { showJsonErrors([`${file.name} is larger than 1 MB.`]); return; }
+  jsonInput.value = await file.text();
+  jsonErrors.replaceChildren(); jsonErrors.hidden = true;
+  jsonInput.focus();
+});
+jsonDialog.addEventListener("click", (event) => { if (event.target === jsonDialog) jsonDialog.close(); });
+
+const avatarDialog = document.querySelector("#avatar-dialog");
+const avatarGrid = document.querySelector("#avatar-grid");
+const avatarSeed = document.querySelector("#avatar-seed");
+const introBlock = () => profile.blocks.find((block) => block.type === "intro");
+function updateAvatarGrid() {
+  const intro = introBlock();
+  const seed = avatarSeed.value.trim() || intro?.props.name || "profile";
+  avatarGrid.querySelectorAll(".avatar-option").forEach((option) => { option.querySelector("img").src = dicebearUrl(option.dataset.style, seed); });
+}
+function openAvatarPicker() {
+  const intro = introBlock();
+  if (!intro) return;
+  avatarSeed.value = intro.props.avatarSeed || "";
+  avatarSeed.placeholder = intro.props.name ? `Uses your name: ${intro.props.name}` : "Uses your name";
+  avatarGrid.replaceChildren();
+  avatarStyles.forEach(([style, label]) => {
+    const option = el("button", "avatar-option"); option.type = "button"; option.dataset.style = style;
+    option.setAttribute("aria-label", `Use the ${label} avatar`);
+    option.setAttribute("aria-pressed", String(intro.props.avatarStyle === style));
+    const image = el("img", "avatar-option-image"); image.alt = ""; image.loading = "lazy";
+    image.addEventListener("error", () => { image.src = avatarFallback; }, { once: true });
+    option.append(image, el("span", "", label));
+    option.addEventListener("click", () => {
+      intro.props.avatarStyle = style;
+      const seed = clip(avatarSeed.value.trim(), TEXT_LIMITS.avatarSeed[1]);
+      if (seed) intro.props.avatarSeed = seed; else delete intro.props.avatarSeed;
+      intro.props.image = "";
+      avatarDialog.close();
+      refresh();
+    });
+    avatarGrid.append(option);
+  });
+  updateAvatarGrid();
+  avatarDialog.showModal();
+}
+avatarSeed.addEventListener("input", updateAvatarGrid);
+avatarDialog.addEventListener("click", (event) => { if (event.target === avatarDialog) avatarDialog.close(); });
+document.querySelector("#avatar-close").addEventListener("click", () => avatarDialog.close());
+document.querySelector("#avatar-reset").addEventListener("click", () => {
+  const intro = introBlock();
+  if (intro) { intro.props.image = ""; delete intro.props.avatarStyle; delete intro.props.avatarSeed; refresh(); }
+  avatarDialog.close();
+});
+
+function photoField(block, card, bind) {
+  const props = block.props;
+  const wrap = el("div", "photo-field");
+  wrap.append(el("span", "photo-field-title", "Profile photo"));
+  const row = el("div", "photo-row");
+  const thumb = el("img", "photo-thumb"); thumb.alt = "";
+  thumb.addEventListener("error", () => { thumb.src = avatarFallback; });
+  const info = el("div", "photo-info");
+  const title = el("strong", "photo-title"); const hint = el("span", "photo-hint");
+  info.append(title, hint);
+  row.append(thumb, info);
+
+  const actions = el("div", "photo-actions");
+  const action = (text, className, onClick) => { const button = el("button", `button ${className}`, text); button.type = "button"; button.addEventListener("click", onClick); return button; };
+  const urlField = bind("Image URL", "image", () => props.image, (v) => {
+    props.image = v;
+    if (v.trim()) { delete props.avatarStyle; delete props.avatarSeed; }
+  }, { count: false, hint: "Paste a link to a photo (https://…)", placeholder: "https://example.com/photo.jpg" });
+  urlField.classList.add("photo-url");
+  const generate = action("Generate avatar", "button-primary", () => openAvatarPicker());
+  const useUrl = action("Use image URL", "button-quiet", () => { urlField.hidden = false; urlField.querySelector("input").focus(); });
+  const remove = action("Remove", "button-quiet", () => { props.image = ""; delete props.avatarStyle; delete props.avatarSeed; refresh(); });
+  actions.append(generate, useUrl, remove);
+
+  const update = () => {
+    const mode = avatarMode(props);
+    thumb.src = avatarSrc(props);
+    const styleName = avatarStyles.find(([id]) => id === props.avatarStyle)?.[1];
+    if (mode === "generated") { title.textContent = `${styleName} avatar`; hint.textContent = props.avatarSeed ? `Made from “${props.avatarSeed}”` : "Changes with your name"; generate.textContent = "Change style"; }
+    else if (mode === "image") { title.textContent = "Your photo"; hint.textContent = "From an image URL"; generate.textContent = "Generate avatar"; }
+    else { title.textContent = "No photo yet"; hint.textContent = "Generate an avatar from your name, or add a photo link."; generate.textContent = "Generate avatar"; }
+    remove.disabled = mode === "none";
+    if (mode === "image") urlField.hidden = false;
+    useUrl.hidden = !urlField.hidden;
+  };
+  urlField.hidden = avatarMode(props) !== "image";
+  card.updatePhoto = update;
+  update();
+  wrap.append(row, actions, urlField);
+  return wrap;
+}
+
+function normalizeProfile(data) {
+  const result = data && typeof data === "object" ? data : {};
+  result.blocks = (Array.isArray(result.blocks) ? result.blocks : []).filter((block) => block && defaultProps[block.type]);
+  const ids = new Set();
+  result.blocks.forEach((block, index) => {
+    if (typeof block.id !== "string" || !block.id || ids.has(block.id)) block.id = `${block.type}-${Date.now()}-${index}`;
+    ids.add(block.id);
+    if (!["header", "body", "footer"].includes(block.section)) block.section = "body";
+    if (typeof block.visible !== "boolean") block.visible = true;
+    block.style = { size: "medium", align: "left", color: "default", ...(block.style || {}) };
+    const props = block.props = block.props && typeof block.props === "object" ? block.props : {};
+    if (defaultProps[block.type].title !== undefined && props.title === undefined) props.title = defaultProps[block.type].title;
+    Object.keys(props).forEach((key) => { if (key !== "items" && typeof props[key] === "string") props[key] = clip(props[key], limitsFor(block, key).max); });
+    if (Array.isArray(props.items)) {
+      props.items = props.items.slice(0, MAX_LIST_ITEMS).map((item, i) => {
+        if (typeof item === "string") return clip(item, limitsFor(block, `items.${i}`).max);
+        if (!item || typeof item !== "object") return null;
+        return Object.fromEntries(Object.entries(item).map(([key, value]) => [key, clip(value, limitsFor(block, `items.${i}.${key}`).max)]));
+      }).filter((item) => item !== null);
+    }
+    if (block.type === "intro") {
+      const legacy = /^https:\/\/api\.dicebear\.com\/[\w.]+\/([\w-]+)\/svg/.exec(props.image || "");
+      if (legacy && !props.avatarStyle && avatarStyleIds.has(legacy[1])) props.avatarStyle = legacy[1];
+      if (props.avatarStyle && !avatarStyleIds.has(props.avatarStyle)) delete props.avatarStyle;
+      if (props.avatarStyle && legacy) props.image = "";
+    }
+  });
+  return result;
+}
+
 async function init() {
   await loadTemplates();
   try {
@@ -913,10 +1197,7 @@ async function init() {
     else { const response = await fetch("profile.json"); profile = await response.json(); }
     if (!Array.isArray(profile.blocks)) profile.blocks = [];
   } catch { profile = { theme: "light", blocks: [] }; }
-  profile.blocks.forEach((block) => {
-    block.props ||= {};
-    if (defaultProps[block.type]?.title && block.props.title === undefined) block.props.title = defaultProps[block.type].title;
-  });
+  profile = normalizeProfile(profile);
   let theme = profile.theme || "light";
   try { theme = localStorage.getItem("profile-theme") || theme; } catch {}
   setTheme(theme, false); refresh(); renderTemplates(); showView("profile");

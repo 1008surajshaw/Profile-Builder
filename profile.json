@@ -1,10 +1,398 @@
 {
   "theme": "light",
   "blocks": [
-    { "id": "intro", "type": "intro", "section": "header", "visible": true, "props": { "name": "Alex Morgan", "role": "Product designer & front-end developer", "image": "", "status": "Open to work" }, "style": { "size": "large", "align": "left", "color": "accent" } },
-    { "id": "bio", "type": "bio", "section": "body", "visible": true, "props": { "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web." }, "style": { "size": "medium", "align": "left", "color": "muted" } },
-    { "id": "skills", "type": "skills", "section": "body", "visible": true, "props": { "items": ["Product design", "JavaScript", "Design systems"] }, "style": { "size": "small", "align": "left", "color": "accent" } },
-    { "id": "stats", "type": "stats", "section": "body", "visible": true, "props": { "items": [{ "value": "08", "label": "Years creating" }, { "value": "24", "label": "Projects shipped" }, { "value": "06", "label": "Teams partnered" }] }, "style": { "size": "medium", "align": "left", "color": "default" } },
-    { "id": "links", "type": "links", "section": "footer", "visible": true, "props": { "items": [{ "label": "Instagram", "url": "https://instagram.com/" }, { "label": "LinkedIn", "url": "https://linkedin.com/" }, { "label": "Portfolio", "url": "https://example.com/" }] }, "style": { "size": "small", "align": "left", "color": "accent" } }
+    {
+      "id": "intro",
+      "type": "intro",
+      "section": "header",
+      "visible": true,
+      "props": {
+        "name": "Suraj Shaw",
+        "role": "Full Stack Developer · React, Node.js, AWS",
+        "image": "",
+        "avatarStyle": "notionists",
+        "status": "Open to full-stack roles"
+      },
+      "style": {
+        "size": "large",
+        "align": "left",
+        "color": "accent"
+      }
+    },
+    {
+      "id": "bio",
+      "type": "bio",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "A little about me",
+        "text": "Full-stack developer from Kolkata. I build fast, reliable web and mobile apps with React, Next.js, React Native and Node.js. At Mind Webs Ventures I rewrote a dashboard in WebGL to handle 10k+ live data points, built image search over 100M+ records, and cut AI inference cost by about 40% with caching. I care about performance, observability and tests that stop bugs from coming back."
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "muted"
+      }
+    },
+    {
+      "id": "status",
+      "type": "status",
+      "section": "body",
+      "visible": false,
+      "props": {
+        "text": "Open to new projects"
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "accent"
+      }
+    },
+    {
+      "id": "experience",
+      "type": "experience",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "Experience",
+        "items": [
+          {
+            "name": "Associate Software Engineer · Mind Webs Ventures",
+            "detail": "Kolkata · Aug 2025 – Sep 2026 · WebGL dashboard, image search over 100M+ records, AI response cache, server-driven UI, AWS + OpenTelemetry"
+          },
+          {
+            "name": "Full Stack Developer · HrPro Ams",
+            "detail": "Remote · May 2024 – Dec 2024 · Redis cache cut API bill 10%, RabbitMQ workers + Zod cut server errors 30%, Next.js and React Native"
+          }
+        ]
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "projects",
+      "type": "projects",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "Selected projects",
+        "items": [
+          {
+            "name": "Keys — real-time multiplayer typing game",
+            "detail": "Next.js, TypeScript, Cloudflare Workers and Durable Objects. Server-tracked progress so players can't fake position; bandwidth stays flat as rooms grow.",
+            "url": "https://github.com/1008surajshaw"
+          },
+          {
+            "name": "Profile Studio",
+            "detail": "A profile page builder with live editing, templates, DiceBear avatars and JSON import/export. Plain HTML, CSS and JavaScript.",
+            "url": "https://github.com/1008surajshaw/Profile-Builder"
+          }
+        ]
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "stats",
+      "type": "stats",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "Impact in numbers",
+        "items": [
+          {
+            "value": "100M+",
+            "label": "Records searchable"
+          },
+          {
+            "value": "10k+",
+            "label": "Live data points"
+          },
+          {
+            "value": "40%",
+            "label": "Lower AI inference cost"
+          },
+          {
+            "value": "100+",
+            "label": "Bugs fixed with tests"
+          }
+        ]
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "skills",
+      "type": "skills",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "What I build with",
+        "items": [
+          "React.js",
+          "Next.js",
+          "React Native",
+          "Expo",
+          "Node.js",
+          "Express.js",
+          "REST APIs",
+          "GraphQL",
+          "RabbitMQ",
+          "WebGL"
+        ]
+      },
+      "style": {
+        "size": "small",
+        "align": "left",
+        "color": "accent"
+      }
+    },
+    {
+      "id": "tech",
+      "type": "techStack",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "Tech stack",
+        "items": [
+          "TypeScript",
+          "JavaScript",
+          "Java",
+          "SQL",
+          "PostgreSQL",
+          "MongoDB",
+          "MySQL",
+          "Redis",
+          "AWS (EC2, S3)",
+          "Docker",
+          "Cloudflare Workers",
+          "Grafana",
+          "Loki",
+          "Tempo",
+          "OpenTelemetry",
+          "Jest",
+          "Postman",
+          "Git"
+        ]
+      },
+      "style": {
+        "size": "small",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "education",
+      "type": "education",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "Education",
+        "items": [
+          {
+            "name": "B.Tech in Computer Science and Business Systems",
+            "detail": "Institute of Engineering and Management (IEM), Kolkata · 2021–2025 · CGPA 7.89"
+          }
+        ]
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "certificates",
+      "type": "certificates",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "Certificates",
+        "items": [
+          {
+            "name": "IBM DevOps Essentials",
+            "detail": "IBM · 2024 · CI/CD, Docker and cloud deployment"
+          },
+          {
+            "name": "CodeHelp WebDev Cohort",
+            "detail": "CodeHelp · 2023 · Full-stack MERN and system design fundamentals"
+          }
+        ]
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "services",
+      "type": "services",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "How I can help",
+        "items": [
+          "Full-stack web apps",
+          "React Native mobile apps",
+          "Fast, cached backend APIs",
+          "Monitoring and tracing setup"
+        ]
+      },
+      "style": {
+        "size": "small",
+        "align": "left",
+        "color": "accent"
+      }
+    },
+    {
+      "id": "languages",
+      "type": "languages",
+      "section": "body",
+      "visible": false,
+      "props": {
+        "title": "Languages",
+        "items": [
+          {
+            "name": "English",
+            "detail": "Your level"
+          }
+        ]
+      },
+      "style": {
+        "size": "small",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "gallery",
+      "type": "gallery",
+      "section": "body",
+      "visible": false,
+      "props": {
+        "title": "Gallery",
+        "items": []
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "video",
+      "type": "video",
+      "section": "body",
+      "visible": false,
+      "props": {
+        "title": "Featured video",
+        "url": ""
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "quote",
+      "type": "quote",
+      "section": "body",
+      "visible": true,
+      "props": {
+        "title": "A quote I come back to",
+        "text": "Simplicity is prerequisite for reliability.",
+        "author": "Edsger W. Dijkstra"
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "muted"
+      }
+    },
+    {
+      "id": "testimonial",
+      "type": "testimonial",
+      "section": "body",
+      "visible": false,
+      "props": {
+        "title": "Kind words",
+        "text": "Add a short quote from someone you've worked with.",
+        "author": "Name · Role"
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "default"
+      }
+    },
+    {
+      "id": "links",
+      "type": "links",
+      "section": "footer",
+      "visible": true,
+      "props": {
+        "title": "Find me elsewhere",
+        "items": [
+          {
+            "platform": "github",
+            "url": "https://github.com/1008surajshaw",
+            "label": "GitHub"
+          },
+          {
+            "platform": "linkedin",
+            "url": "https://linkedin.com/in/dev-surajshaw",
+            "label": "LinkedIn"
+          },
+          {
+            "platform": "instagram",
+            "url": "",
+            "label": "Instagram"
+          },
+          {
+            "platform": "facebook",
+            "url": "",
+            "label": "Facebook"
+          },
+          {
+            "platform": "email",
+            "url": "mailto:iamsuraj3000@gmail.com",
+            "label": "Email"
+          }
+        ]
+      },
+      "style": {
+        "size": "small",
+        "align": "left",
+        "color": "accent"
+      }
+    },
+    {
+      "id": "cta",
+      "type": "cta",
+      "section": "footer",
+      "visible": true,
+      "props": {
+        "title": "Let's build something",
+        "text": "Hiring for a full-stack role or have a project in mind? Send me a message.",
+        "label": "Email me",
+        "url": "mailto:iamsuraj3000@gmail.com"
+      },
+      "style": {
+        "size": "medium",
+        "align": "left",
+        "color": "accent"
+      }
+    }
   ]
 }
