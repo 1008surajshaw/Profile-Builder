@@ -1,0 +1,10 @@
+{
+  "theme": "light",
+  "blocks": [
+    { "id": "intro", "type": "intro", "section": "header", "visible": true, "props": { "name": "Alex Morgan", "role": "Product designer & front-end developer", "image": "", "status": "Open to work" }, "style": { "size": "large", "align": "left", "color": "accent" } },
+    { "id": "bio", "type": "bio", "section": "body", "visible": true, "props": { "text": "I turn thoughtful ideas into clear, useful digital experiences. Currently exploring the space between design systems and the web." }, "style": { "size": "medium", "align": "left", "color": "muted" } },
+    { "id": "skills", "type": "skills", "section": "body", "visible": true, "props": { "items": ["Product design", "JavaScript", "Design systems"] }, "style": { "size": "small", "align": "left", "color": "accent" } },
+    { "id": "stats", "type": "stats", "section": "body", "visible": true, "props": { "items": [{ "value": "08", "label": "Years creating" }, { "value": "24", "label": "Projects shipped" }, { "value": "06", "label": "Teams partnered" }] }, "style": { "size": "medium", "align": "left", "color": "default" } },
+    { "id": "links", "type": "links", "section": "footer", "visible": true, "props": { "items": [{ "label": "Instagram", "url": "https://instagram.com/" }, { "label": "LinkedIn", "url": "https://linkedin.com/" }, { "label": "Portfolio", "url": "https://example.com/" }] }, "style": { "size": "small", "align": "left", "color": "accent" } }
+  ]
+}
